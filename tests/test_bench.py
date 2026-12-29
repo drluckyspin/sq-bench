@@ -1,4 +1,5 @@
 """Unit tests that need no network and no sq. `make selftest` covers the real tools."""
+import codecs
 import contextlib
 import gzip
 import hashlib
@@ -75,7 +76,8 @@ class FetchSq(TempDirTest):
 
 
 class Resume(TempDirTest):
-    NOW = dict(sq="v2", sq_sha256="b", duckdb="1", python="3")
+    NOW = dict(sq="v2", sq_sha256="b", duckdb="1", python="3",
+               settings=dict(SQ_TIMEOUT="60", DATAGOV_SAMPLE="s.csv", METHODS="sq"))
 
     def check(self, before):
         (self.dir / "wiki").mkdir()
@@ -95,6 +97,13 @@ class Resume(TempDirTest):
     def test_rebuilt_sq_with_the_same_version(self):
         with self.assertRaisesRegex(SystemExit, "sq_sha256 was a, now b"):
             self.check(dict(self.NOW, sq_sha256="a"))
+
+    def test_other_timeout(self):
+        with self.assertRaisesRegex(SystemExit, "SQ_TIMEOUT was 30, now 60"):
+            self.check(dict(self.NOW, settings=dict(self.NOW["settings"], SQ_TIMEOUT="30")))
+
+    def test_more_tools_are_fine(self):
+        self.check(dict(self.NOW, settings=dict(self.NOW["settings"], METHODS="duckdb")))
 
     def test_unknown_tools(self):
         with self.assertRaisesRegex(SystemExit, "not recorded"):
@@ -140,6 +149,29 @@ class Compare(TempDirTest):
         self.assertEqual(rc, 0)
         self.assertIn("Left out 1", out)
 
+    def test_last_fetch_counts(self):
+        new = self.results("new", {"a": 1})
+        (new / "datagov" / "fetch_log.csv").write_text("id,url,status\na,u,ok_changed\na,u,ok\n")
+        self.assertEqual(compare.drifted(new), set())
+
+    def test_torn_line_is_skipped(self):
+        new = self.results("new", {"a": 1})
+        with open(new / "datagov" / "detections.jsonl", "a") as fh:
+            fh.write('{"id": "b", "co')
+        self.assertEqual(self.compare(self.results("base", {"a": 1}), new)[0], 0)
+
+    def test_tool_missing_from_base_uses_the_original_run(self):
+        base, new = self.results("base", {"a": 1}), self.results("new", {"a": 1})
+        original = self.results("original", {"a": 0})
+        for run in (new, original):
+            path = run / "datagov" / "detections.jsonl"
+            path.write_text(path.read_text() + path.read_text().replace('"sq"', '"duckdb"'))
+        with mock.patch.object(compare, "ORIGINAL", original):
+            rc, out = self.compare(base, new)
+        self.assertEqual(rc, 1)
+        self.assertIn("so compared with original", out)
+        self.assertIn("DIFFERENT: 1 of 2", out)
+
     def test_nothing_in_common(self):
         rc, _ = self.compare(self.results("base", {"a": 1}), self.results("new", {"b": 1}))
         self.assertEqual(rc, 1)
@@ -159,6 +191,41 @@ class DatagovSample(TempDirTest):
         self.assertEqual(self.fetch(body, want), "ok")
         self.assertEqual(self.fetch(body + b"7,8\n", want), "ok_changed")
         self.assertEqual(self.fetch(body, ""), "ok")
+
+    def test_truncated_file_ignores_chunk_boundaries(self):
+        body = b"a,b\n" + b"1,2\n" * 20
+        with mock.patch.object(fetch_datagov, "DATAGOV_MAX_BYTES", 41):
+            pin = hashlib.sha256(body[:52]).hexdigest()   # cut one chunk past the cap
+            self.assertEqual(self.fetch(body, pin), "ok_truncated")
+            self.assertEqual((self.dir / "x.csv").read_bytes(), body[:52])
+            self.assertEqual(self.fetch(codecs.BOM_UTF8 + body, pin), "ok_truncated")
+            self.assertEqual(self.fetch(body, "0" * 64), "ok_truncated_changed")
+            self.assertEqual((self.dir / "x.csv").read_bytes(), body[:40])
+
+    def test_resume(self):
+        """Retries network errors, and pinned files that aren't the pinned bytes."""
+        good = hashlib.sha256(b"good").hexdigest()
+        (self.dir / "raw").mkdir()
+        for name, body in dict(same=b"good", other=b"bad", drifted=b"bad").items():
+            (self.dir / "raw" / (name + ".csv")).write_bytes(body)
+        statuses = dict(same="ok", other="ok", gone="ok", drifted="ok_changed", dead="http_404",
+                        net="download_error:ReadTimeout", busy="http_503")
+        (self.dir / "fetch_log.csv").write_text(
+            "id,url,status\n" + "".join("%s,u,%s\n" % kv for kv in statuses.items()))
+        fetched = []
+
+        def fetch_one(pkg_id, url, out_dir, want):
+            fetched.append(pkg_id)
+            return pkg_id, url, "ok"
+
+        with mock.patch.object(fetch_datagov, "ds_dir", lambda _: self.dir), \
+                mock.patch.object(fetch_datagov, "data_rel", str), \
+                mock.patch.object(fetch_datagov, "fetch_one", fetch_one), \
+                mock.patch.object(fetch_datagov, "pinned_sample",
+                                  lambda *_: ([(i, "u") for i in statuses], dict.fromkeys(statuses, good))), \
+                contextlib.redirect_stdout(io.StringIO()):
+            fetch_datagov.main()
+        self.assertEqual(sorted(fetched), ["busy", "gone", "net", "other"])
 
     def test_committed_sample(self):
         """The pinned sample is whole, and every usable file has a checksum."""

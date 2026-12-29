@@ -100,6 +100,8 @@ def snapshot(sq_version):
         rel = f.relative_to(src)
         if f.is_dir():
             (dest / rel).mkdir(exist_ok=True)
+        elif f.name == "pairs.csv":
+            continue   # large, and `make fetch` rebuilds it
         elif f.name == "detections.jsonl":
             # mtime=0, so that the same results always give the same bytes.
             with open(f, "rb") as fi, open(dest / (str(rel) + ".gz"), "wb") as fo, \

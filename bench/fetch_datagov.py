@@ -16,8 +16,10 @@ and draws a simple random sample from that list.
 Downloads are capped at DATAGOV_MAX_BYTES and trimmed to the last newline (header detection
 only needs the head of the file; DuckDB samples 20,480 rows by default).
 
-Resumable: re-running skips packages already attempted (see fetch_log.csv).
+Resumable: re-running skips packages already attempted (see fetch_log.csv), except those that failed
+in a way that may pass, and pinned files that aren't the pinned bytes on disk.
 """
+import codecs
 import csv
 import hashlib
 import io
@@ -36,6 +38,7 @@ csv.field_size_limit(2 ** 31 - 1)   # same as make_pairs; the 128 KB default rej
 
 UA = {"User-Agent": "sq-header-bench/1.0 (research benchmark; header detection)"}
 WORKERS = 16
+OVERSHOOT = 64 * 1024   # how far past the cap a pinned file can end; see find_pinned
 PAGE = 500   # per_page=1000 and sort=title return HTTP 500
 
 
@@ -146,21 +149,46 @@ def drop_partial_record(text):
     return text
 
 
+def find_pinned(body, start, want_sha256):
+    """The part of body that has the pinned hash, or None. It ends at start or at a later newline.
+
+    The pinned sample was drawn by code that stopped at the first network chunk to reach the cap, so
+    those files end up to one chunk past it, at a point that differs between downloads.
+    """
+    digest = hashlib.sha256(body[:start])
+    end = start
+    while digest.hexdigest() != want_sha256:
+        newline = body.find(b"\n", end)
+        if newline < 0:
+            return None
+        digest.update(body[end:newline + 1])
+        end = newline + 1
+    return body[:end]
+
+
+def may_pass(status):
+    """Is this a failure worth retrying, such as a network error?"""
+    return status.startswith(("download_error", "http_5", "http_429"))
+
+
+def is_pinned(path, want_sha256):
+    return path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == want_sha256
+
+
 def fetch_one(pkg_id, url, out_dir, want_sha256=""):
     try:
         with requests.get(url, stream=True, timeout=(15, 30), headers=UA, allow_redirects=True) as r:
             if r.status_code != 200:
                 return pkg_id, url, "http_%d" % r.status_code
             buf = bytearray()
-            truncated = False
             for chunk in r.iter_content(1 << 16):
                 buf.extend(chunk)
-                if len(buf) >= DATAGOV_MAX_BYTES:
-                    truncated = True
+                if len(buf) >= DATAGOV_MAX_BYTES + OVERSHOOT:
                     break
     except Exception as e:  # noqa: BLE001
         return pkg_id, url, "download_error:%s" % type(e).__name__
-    data = bytes(buf)
+    truncated = len(buf) >= DATAGOV_MAX_BYTES
+    data = bytes(buf[:DATAGOV_MAX_BYTES])   # exactly, so that network chunk sizes don't matter
     if truncated:
         cut = data.rfind(b"\n")
         if cut <= 0:
@@ -189,9 +217,14 @@ def fetch_one(pkg_id, url, out_dir, want_sha256=""):
         return pkg_id, url, "too_few_rows"
     path = out_dir / (pkg_id + ".csv")
     content = text.encode("utf-8")
+    if want_sha256:
+        body = bytes(buf).removeprefix(codecs.BOM_UTF8) if truncated else content
+        pinned = find_pinned(body, len(content), want_sha256)
+        if pinned is None:
+            status += "_changed"
+        else:
+            content = pinned
     path.write_bytes(content)
-    if want_sha256 and hashlib.sha256(content).hexdigest() != want_sha256:
-        status += "_changed"
     return pkg_id, url, status
 
 
@@ -231,11 +264,20 @@ def main():
         with open(log_path, newline="") as fh:
             for row in csv.DictReader(fh):
                 done[row["id"]] = row["status"]
+    done = {i: s for i, s in done.items() if not may_pass(s)}
 
     if setting("DATAGOV_SAMPLE") == "fresh":
         picked, want = fresh_sample(d, n), {}
     else:
         picked, want = pinned_sample(repo_path(setting("DATAGOV_SAMPLE")), n)
+
+    # Files from an earlier version, or from DATAGOV_SAMPLE=fresh, were never checked against the pins.
+    claimed = [i for i in want if done.get(i, "").startswith("ok") and not done[i].endswith("_changed")]
+    with ThreadPoolExecutor(WORKERS) as ex:
+        same = ex.map(lambda i: is_pinned(raw / (i + ".csv"), want[i]), claimed)
+        for i, ok in zip(claimed, same, strict=True):
+            if not ok:
+                del done[i]
 
     todo = [(i, u) for i, u in picked if i not in done]
     log("Downloading %d (already attempted: %d)" % (len(todo), len(picked) - len(todo)))

@@ -1,16 +1,19 @@
 """Compare two runs file by file: did any tool's answer change?
 
 Only copies tested in both are compared, so a quick run can be checked against a published full one.
-Data.gov files that have changed upstream since the sample was pinned are left out.
+A published run may have tested only some tools. The answers of the others come from results/, the
+original run of all three. Data.gov files that have changed upstream since the sample was pinned are
+left out.
 Exits 1 if any answer differs, or if there's nothing to compare.
 """
 import csv
 import gzip
 import json
 
-from .config import ALL_DATASETS, ALL_METHODS
+from .config import ALL_DATASETS, ALL_METHODS, ROOT
 
 SHOW = 10
+ORIGINAL = ROOT / "results"
 
 
 def load(results, dataset):
@@ -20,7 +23,10 @@ def load(results, dataset):
         opener = gzip.open if path.suffix == ".gz" else open
         with opener(path, "rt", encoding="utf-8") as fh:
             for line in fh:
-                r = json.loads(line)
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue   # cut short when a run was killed
                 answer = r["pred"] if r["pred"] is not None else (r["error"] or "error").split(":")[0]
                 out[(r["id"], r["copy"], r["method"])] = answer
     return out
@@ -31,7 +37,9 @@ def drifted(results):
     if not path.exists():
         return set()
     with open(path, newline="") as fh:
-        return {r["id"] for r in csv.DictReader(fh) if r["status"].endswith("_changed")}
+        # A file that was fetched again has several rows. The last one counts.
+        last = {r["id"]: r["status"] for r in csv.DictReader(fh)}
+    return {i for i, status in last.items() if status.endswith("_changed")}
 
 
 def main(base, new):
@@ -40,6 +48,13 @@ def main(base, new):
     compared = changed = 0
     for ds in ALL_DATASETS:
         a, b = load(base, ds), load(new, ds)
+        missing = {k[2] for k in b} - {k[2] for k in a}
+        if missing:
+            original = {k: v for k, v in load(ORIGINAL, ds).items() if k[2] in missing}
+            a.update(original)
+            for method in sorted(missing):
+                print("%-8s %-7s not in %s, %s" % (ds, method, base, "so compared with %s" % ORIGINAL.name
+                      if any(k[2] == method for k in original) else "so not compared"))
         for method in ALL_METHODS:
             common = sorted(k for k in a.keys() & b.keys()
                             if k[2] == method and not (ds == "datagov" and k[0] in skip))

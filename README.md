@@ -65,12 +65,13 @@ published numbers.
 | Wiki (WikiDBs-10k, 42,472 tables) | One file on Zenodo, checked by SHA-256. This is the same data as the paper's. |
 | Data.gov | [`samples/datagov-2026-12.csv`](samples/datagov-2026-12.csv) lists our random sample of 10,000 files, 8,506 of them usable, with a SHA-256 for each. The paper didn't publish its sample. |
 
-Data.gov files change and disappear: 53 of the 513 in `make quick` changed within a day of being
-pinned. The run reports how many no longer match, and `make compare` leaves out the ones that
-changed. `DATAGOV_SAMPLE=fresh` draws a new sample instead.
+Data.gov files change and disappear: within a day of being pinned, 44 of the 515 in `make quick` had
+changed and 15 couldn't be downloaded. The run reports how many no longer match, and `make compare`
+leaves out the ones that changed. `DATAGOV_SAMPLE=fresh` draws a new sample instead.
 
-Each run records its versions and settings in `versions.json`. Resuming a run with a different `sq`,
-DuckDB or Python is refused, because it would mix their answers. Timings depend on the machine and
+Each run records its versions and settings in `versions.json`; after a resume, those are the settings of
+the last part. Resuming with a different `sq`, DuckDB, Python, `SQ_TIMEOUT` or `DATAGOV_SAMPLE` is
+refused, because it would mix their answers. Timings depend on the machine and
 aren't repeatable.
 
 ## Published results
@@ -78,7 +79,8 @@ aren't repeatable.
 - [`results-v0.60.0/`](results-v0.60.0/NOTES.md): `sq` v0.60.0, the latest.
 - [`results-master-fd6fa77e/`](results-master-fd6fa77e/NOTES.md): `sq` master from just before v0.60.0,
   with an analysis of the remaining mistakes.
-- [`results/`](results/NOTES.md): `sq` v0.59.0, and the original run of DuckDB and Python.
+- [`results/`](results/NOTES.md): `sq` v0.59.0, and the original run of DuckDB and Python. `make compare`
+  uses its DuckDB and Python answers, since the later runs tested only `sq`.
 
 To publish a new run, use `make snapshot`, which copies it to `results-<sq version>/`.
 

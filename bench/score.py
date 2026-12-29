@@ -1,4 +1,4 @@
-"""Score detections and write results/REPORT.md + results/summary.json.
+"""Score detections and write REPORT.md and summary.json to BENCH_RESULTS.
 
 Metric definitions match the paper's Table 1:
   TP = has header, predicted header      FN = has header, predicted no header
@@ -9,18 +9,17 @@ the 'Err' column shows how many there were. 'Acc (strict)' counts errors as wron
 """
 import csv
 import json
-import shutil
 import statistics
 from datetime import datetime
 
-from .config import ALL_DATASETS, ALL_METHODS, DATA, PAPER_TABLE1, RESULTS, choices, ds_dir
+from .config import ALL_DATASETS, ALL_METHODS, DATA, PAPER_TABLE1, RESULTS, choices
 
 LABEL = {"sq": "sq", "duckdb": "DuckDB", "python": "Python Sniffer", "ours": "Paper's method"}
 DS_LABEL = {"wiki": "Wiki (WikiDBs-10k)", "datagov": "Data.gov"}
 
 
 def load(dataset):
-    pairs_path = ds_dir(dataset) / "pairs.csv"
+    pairs_path = RESULTS / dataset / "pairs.csv"
     det_path = RESULTS / dataset / "detections.jsonl"
     if not pairs_path.exists() or not det_path.exists():
         return None, None
@@ -128,9 +127,6 @@ def main():
         methods = [m for m in ALL_METHODS if any(k[2] == m for k in dets)]
         ours = [(m, confusion(pairs, dets, m)) for m in methods]
         summary[ds] = {m: c for m, c in ours}
-        fetch_log = ds_dir(ds) / "fetch_log.csv"
-        if fetch_log.exists():   # compare.py reads it, to leave out files that changed upstream
-            shutil.copyfile(fetch_log, RESULTS / ds / "fetch_log.csv")
         md.append("\n## %s: %d files (%d labeled copies)\n" % (DS_LABEL[ds], n_files, len(pairs)))
         md.append("### This run\n")
         md.append(table(ours))

@@ -58,8 +58,8 @@ Only the first 260 records of each file are needed. Trimmed and compressed with 
 | Wiki | 2.0 GB | 63 MB | CC BY 4.0, so we can republish it with credit |
 | Data.gov | 13 GB | 214 MB | Set by each publisher, so check before republishing |
 
-The trimmed files also fix the main repeatability problem, which is that Data.gov files change: 53 of
-513 did so within a day of being pinned. But DuckDB reads up to 20,480 rows, so its answers on trimmed files could differ from the published ones.
+The trimmed files also fix the main repeatability problem, which is that Data.gov files change: 44 of
+515 did so within a day of being pinned. But DuckDB reads up to 20,480 rows, so its answers on trimmed files could differ from the published ones.
 
 ### What stays behind
 

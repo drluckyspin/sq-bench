@@ -1,6 +1,6 @@
 """Run every detector on every labeled copy. Parallel and resumable.
 
-Output: results/<dataset>/detections.jsonl, one line per (id, copy, method).
+Output: <BENCH_RESULTS>/<dataset>/detections.jsonl, one line per (id, copy, method).
 Re-running skips anything already recorded, but only if the tools are the same ones; see
 check_same_tools().
 """
@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -33,6 +34,7 @@ from .fetch_sq import version_of
 from .progress import Progress, log
 
 _SQ_BIN = None
+ANSWER_SETTINGS = ("DATAGOV_SAMPLE", "SQ_TIMEOUT")
 
 
 def _init(sq_bin, tmp):
@@ -75,11 +77,13 @@ def check_same_tools(now):
         return
     path = RESULTS / "versions.json"
     before = json.loads(path.read_text()) if path.exists() else {}
+    # These settings change answers too. The others only add files or tools, which is fine.
+    before, now = ({**v, **{k: v.get("settings", {}).get(k) for k in ANSWER_SETTINGS}} for v in (before, now))
     diff = ["%s was %s, now %s" % (k, before.get(k, "not recorded"), now[k])
-            for k in ("sq", "sq_sha256", "duckdb", "python") if before.get(k) != now[k]]
+            for k in ("sq", "sq_sha256", "duckdb", "python", *ANSWER_SETTINGS) if before.get(k) != now[k]]
     if diff:
-        sys.exit("ERROR: %s has results from different tools:\n  %s\nDelete it to start over, or set "
-                 "BENCH_RESULTS to a new directory." % (RESULTS, "\n  ".join(diff)))
+        sys.exit("ERROR: %s has results from different tools or settings:\n  %s\nDelete it to start over, or "
+                 "set BENCH_RESULTS to a new directory." % (RESULTS, "\n  ".join(diff)))
 
 
 def run(dataset, sq_bin, jobs, methods):
@@ -89,6 +93,10 @@ def run(dataset, sq_bin, jobs, methods):
     out_dir = RESULTS / dataset
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / "detections.jsonl"
+    # Keep what this run tested. The next fetch, such as `make quick`, replaces it in the data directory.
+    for name in ("pairs.csv", "fetch_log.csv"):   # fetch_log.csv is only for Data.gov; compare.py reads it
+        if (ds_dir(dataset) / name).exists():
+            shutil.copyfile(ds_dir(dataset) / name, out_dir / name)
 
     done = set()
     if out_path.exists():
