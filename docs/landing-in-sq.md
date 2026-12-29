@@ -89,9 +89,6 @@ update.
 
 Starting with Wiki alone avoids the Data.gov license question. Data.gov can be added later.
 
-This doesn't need to wait for [#2515](https://github.com/neilotoole/sq/pull/2515), the fix for hangs
-on panics, because the fast check doesn't load files.
-
 ## Questions for Neil
 
 1. Is `tools/headerbench` the right place, or would you rather have a test in `drivers/csv`?
