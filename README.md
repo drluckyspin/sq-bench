@@ -7,7 +7,7 @@ Python's `csv.Sniffer`.
 ## Run it
 
 ```bash
-unzip sq-header-bench.zip && cd sq-header-bench
+git clone https://github.com/drluckyspin/sq-bench && cd sq-bench
 ./run.sh --quick     # ~500 files per dataset, about 15-30 min. Check it works.
 ./run.sh             # full run. Hours, mostly Data.gov downloads. Resumable: just re-run.
 ```
