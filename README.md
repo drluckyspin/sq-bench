@@ -58,6 +58,7 @@ tail -f results/run.log
 
 ## Results so far
 
+- [`results-v0.60.0/`](results-v0.60.0/NOTES.md): sq v0.60.0, the latest results.
 - [`results/`](results/NOTES.md): sq v0.59.0.
 - [`results-master-fd6fa77e/`](results-master-fd6fa77e/NOTES.md): sq master with the new all-text
   header rule, on the same files.
