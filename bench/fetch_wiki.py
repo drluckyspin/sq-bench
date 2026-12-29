@@ -14,6 +14,7 @@ from pathlib import Path
 import requests
 
 from .config import SEED, ds_dir
+from .progress import Progress, log
 
 ZENODO_RECORD = "8227452"
 API = "https://zenodo.org/api/records/" + ZENODO_RECORD
@@ -31,7 +32,7 @@ def pick_file(meta):
     if not zips:
         sys.exit("ERROR: no zip files in Zenodo record %s. Files: %s"
                  % (ZENODO_RECORD, [f.get("key") for f in files]))
-    print("WARNING: %s not found; falling back to largest zip" % WANTED)
+    log("WARNING: %s not found; falling back to largest zip" % WANTED)
     return max(zips, key=lambda f: f.get("size", 0))
 
 
@@ -45,19 +46,19 @@ def md5sum(path):
 
 def download(url, dest, expected_size):
     if dest.exists() and dest.stat().st_size == expected_size:
-        print("Already downloaded:", dest)
+        log("Already downloaded: %s" % dest)
         return
     part = dest.with_suffix(dest.suffix + ".part")
-    print("Downloading %s (%.0f MB) ..." % (url, expected_size / 1e6))
+    log("Downloading %s (%.0f MB) ..." % (url, expected_size / 1e6))
     with requests.get(url, stream=True, timeout=60) as r:
         r.raise_for_status()
+        progress = Progress("wiki download", max(1, round(expected_size / 1e6)), "MB")
         done = 0
         with open(part, "wb") as out:
             for chunk in r.iter_content(1 << 20):
                 out.write(chunk)
                 done += len(chunk)
-                if done % (50 << 20) < (1 << 20):
-                    print("  %.0f / %.0f MB" % (done / 1e6, expected_size / 1e6), flush=True)
+                progress.advance(round(done / 1e6) - progress.done)
     part.rename(dest)
 
 
@@ -80,12 +81,12 @@ def main():
         if got != checksum[4:]:
             zpath.unlink()
             sys.exit("ERROR: md5 mismatch (got %s, expected %s). Deleted; re-run." % (got, checksum))
-        print("md5 OK")
+        log("md5 OK")
 
     raw = d / "raw"
     marker = raw / ".extracted"
     if not marker.exists():
-        print("Extracting ...")
+        log("Extracting %s" % zpath)
         with zipfile.ZipFile(zpath) as z:
             z.extractall(raw)
         marker.touch()
@@ -94,10 +95,10 @@ def main():
     # the archive root also holds an index, databases-info.csv. Only tables/ is the 42,472-table corpus.
     csvs = sorted(p for p in raw.rglob("*.csv")
                   if p.parent.name == "tables" and "__MACOSX" not in str(p))
-    print("Found %d CSV files" % len(csvs))
+    log("Found %d CSV files" % len(csvs))
     if args.limit and args.limit < len(csvs):
         csvs = sorted(random.Random(SEED).sample(csvs, args.limit))
-        print("Sampled %d (--limit)" % len(csvs))
+        log("Sampled %d (--limit)" % len(csvs))
 
     with open(d / "manifest.csv", "w", newline="") as fh:
         w = csv.writer(fh)
@@ -105,7 +106,7 @@ def main():
         for p in csvs:
             rel = str(p.relative_to(raw))
             w.writerow([rel.replace("/", "__"), str(p)])
-    print("Wrote", d / "manifest.csv")
+    log("Wrote %s" % (d / "manifest.csv"))
 
 
 if __name__ == "__main__":

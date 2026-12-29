@@ -49,6 +49,13 @@ published numbers are shown in the report for reference.
 
 `--skip-datagov` (Wiki only, fastest full run), `--jobs N`, `--datagov-n N`.
 
+Each step logs its start, duration and progress with timestamps, along with error counts. Timeouts
+are logged as they happen. The output is also appended to `run.log` in the results directory:
+
+```bash
+tail -f results/run.log
+```
+
 ## Results so far
 
 - [`results/`](results/NOTES.md): sq v0.59.0.

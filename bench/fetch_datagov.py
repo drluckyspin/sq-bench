@@ -23,6 +23,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 
 from .config import DATAGOV_MAX_BYTES, MIN_RECORDS, SEED, ds_dir
+from .progress import Progress, log
 
 CATALOG = "https://catalog.data.gov/api/v1/search"
 csv.field_size_limit(2 ** 31 - 1)   # same as make_pairs; the 128 KB default rejects geometry columns
@@ -39,7 +40,7 @@ def catalog_page(params):
             return r.json()
         except Exception as e:  # noqa: BLE001
             wait = 2 ** attempt
-            print("  Catalog error (%s), retry in %ds" % (e, wait), flush=True)
+            log("Catalog error (%s), retry in %ds" % (e, wait))
             time.sleep(wait)
     sys.exit("ERROR: Data.gov catalog API unreachable at %s. See HANDOFF.md section 2." % CATALOG)
 
@@ -84,11 +85,11 @@ def csv_frame(path):
                 frame[pkg["id"]] = url
         pages += 1
         if pages % 50 == 0:
-            print("  listed %d datasets, %d with CSV" % (len(seen), len(frame)), flush=True)
+            log("Catalog: listed %d datasets so far, %d with CSV" % (len(seen), len(frame)))
         after = doc.get("after")
         if not after or not doc["results"]:
             break
-    print("Data.gov datasets listed: %d; with a CSV resource: %d" % (len(seen), len(frame)))
+    log("Data.gov datasets listed: %d; with a CSV resource: %d" % (len(seen), len(frame)))
     rows = sorted(frame.items())
     tmp = path.with_suffix(".part")
     with open(tmp, "w", newline="") as fh:
@@ -218,21 +219,22 @@ def main():
     picked = picked[: args.n]
 
     todo = [(i, u) for i, u in picked if i not in done]
-    print("Downloading %d (already attempted: %d)" % (len(todo), len(picked) - len(todo)))
+    log("Downloading %d (already attempted: %d)" % (len(todo), len(picked) - len(todo)))
     new_log = not log_path.exists()
     with open(log_path, "a", newline="") as fh:
         w = csv.writer(fh)
         if new_log:
             w.writerow(["id", "url", "status"])
+        progress = Progress("datagov download", len(todo))
         with ThreadPoolExecutor(args.workers) as ex:
             futs = [ex.submit(fetch_one, i, u, raw) for i, u in todo]
-            for k, fut in enumerate(as_completed(futs), 1):
+            for fut in as_completed(futs):
                 pkg_id, url, status = fut.result()
                 done[pkg_id] = status
                 w.writerow([pkg_id, url, status])
-                if k % 100 == 0:
+                progress.count("usable" if status.startswith("ok") else "rejected")
+                if progress.advance():
                     fh.flush()
-                    print("  %d / %d" % (k, len(todo)), flush=True)
 
     ok = [i for i, _ in picked if done.get(i, "").startswith("ok")]
     with open(d / "manifest.csv", "w", newline="") as fh:
@@ -244,8 +246,8 @@ def main():
     for i, _ in picked:
         s = done.get(i, "missing").split(":")[0]
         stats[s] = stats.get(s, 0) + 1
-    print("Fetch status counts:", dict(sorted(stats.items(), key=lambda kv: -kv[1])))
-    print("Usable CSV files: %d (paper had 7943 from 10k)" % len(ok))
+    log("Fetch status counts: %s" % dict(sorted(stats.items(), key=lambda kv: -kv[1])))
+    log("Usable CSV files: %d (paper had 7943 from 10k)" % len(ok))
 
 
 if __name__ == "__main__":

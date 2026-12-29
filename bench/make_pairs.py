@@ -17,6 +17,7 @@ import io
 import sys
 
 from .config import MIN_RECORDS, ROWS_REMOVED_FOR_NO_HEADER, ds_dir
+from .progress import Progress, log
 
 csv.field_size_limit(min(sys.maxsize, 2 ** 31 - 1))
 
@@ -62,14 +63,17 @@ def process(dataset):
     d = ds_dir(dataset)
     man = d / "manifest.csv"
     if not man.exists():
-        print("[%s] no manifest, skipping" % dataset)
+        log("[%s] no manifest, skipping" % dataset)
         return
     out = d / "pairs"
     out.mkdir(exist_ok=True)
     rows, skipped = [], {}
     with open(man, newline="") as fh:
         entries = list(csv.DictReader(fh))
-    for k, e in enumerate(entries, 1):
+    log("[%s] building labelled copies from %d files" % (dataset, len(entries)))
+    progress = Progress(dataset, len(entries))
+    for e in entries:
+        progress.advance()
         try:
             text = open(e["path"], encoding="utf-8-sig", newline="").read()
             lines, ends, recs = split_records(text)
@@ -91,15 +95,13 @@ def process(dataset):
                      n_records=len(ends))
         rows.append(dict(id=e["id"], copy="with_header", truth=1, path=e["path"], **feats))
         rows.append(dict(id=e["id"], copy="no_header", truth=0, path=str(nh_path), **feats))
-        if k % 5000 == 0:
-            print("  [%s] %d / %d" % (dataset, k, len(entries)), flush=True)
     with open(d / "pairs.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=["id", "copy", "truth", "path", "all_string",
                                            "n_cols", "n_records"])
         w.writeheader()
         w.writerows(rows)
-    print("[%s] files: %d usable, skipped: %s -> %d labelled copies"
-          % (dataset, len(rows) // 2, skipped or "none", len(rows)))
+    log("[%s] files: %d usable, skipped: %s -> %d labelled copies"
+        % (dataset, len(rows) // 2, skipped or "none", len(rows)))
 
 
 def main():

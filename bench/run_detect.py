@@ -13,6 +13,7 @@ from multiprocessing import Pool
 
 from . import detectors
 from .config import RESULTS, ds_dir
+from .progress import Progress, log
 
 _SQ_BIN = None
 
@@ -50,7 +51,7 @@ def versions(sq_bin):
 def run(dataset, sq_bin, jobs, methods):
     pairs = ds_dir(dataset) / "pairs.csv"
     if not pairs.exists():
-        print("[%s] no pairs.csv, skipping" % dataset)
+        log("[%s] no pairs.csv, skipping" % dataset)
         return
     out_dir = RESULTS / dataset
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -72,20 +73,22 @@ def run(dataset, sq_bin, jobs, methods):
         todo = [m for m in methods if (r["id"], r["copy"], m) not in done]
         if todo:
             tasks.append((r, todo))
-    print("[%s] %d copies, %d need work, jobs=%d" % (dataset, len(rows), len(tasks), jobs), flush=True)
+    log("[%s] %d copies, %d need work, methods=%s, jobs=%d"
+        % (dataset, len(rows), len(tasks), ",".join(methods), jobs))
     if not tasks:
         return
-    t0 = time.time()
+    progress = Progress(dataset, len(tasks), "copies")
     with open(out_path, "a") as fo, Pool(jobs, initializer=_init, initargs=(sq_bin,)) as pool:
-        for k, res in enumerate(pool.imap_unordered(_work, tasks, chunksize=8), 1):
+        for res in pool.imap_unordered(_work, tasks, chunksize=8):
             for r in res:
                 fo.write(json.dumps(r) + "\n")
-            if k % 1000 == 0 or k == len(tasks):
+                if r["error"] == "timeout":
+                    log("[%s] TIMEOUT %s: %s (%s)" % (dataset, r["method"], r["id"], r["copy"]))
+                if r["error"]:
+                    progress.count("%s %s" % (r["method"], "timeouts" if r["error"] == "timeout"
+                                              else "errors"))
+            if progress.advance():
                 fo.flush()
-                rate = k / max(time.time() - t0, 1e-9)
-                eta = (len(tasks) - k) / max(rate, 1e-9) / 60
-                print("  [%s] %d / %d  (%.0f/s, ETA %.1f min)" % (dataset, k, len(tasks), rate, eta),
-                      flush=True)
 
 
 def main():
@@ -96,8 +99,10 @@ def main():
     ap.add_argument("datasets", nargs="*", default=["wiki", "datagov"])
     args = ap.parse_args()
     RESULTS.mkdir(parents=True, exist_ok=True)
+    vers = versions(args.sq)
+    log("Versions: %s" % json.dumps(vers))
     with open(RESULTS / "versions.json", "w") as fh:
-        json.dump(versions(args.sq), fh, indent=2)
+        json.dump(vers, fh, indent=2)
     methods = [m.strip() for m in args.methods.split(",") if m.strip()]
     for ds in args.datasets:
         run(ds, args.sq, args.jobs, methods)
