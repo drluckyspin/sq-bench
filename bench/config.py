@@ -28,8 +28,9 @@ def parse_env(path, allowed=None):
             sys.exit("ERROR: %s:%d: expected NAME=value, got: %s" % (path, n, line))
         if allowed is not None and name not in allowed:
             sys.exit("ERROR: %s:%d: unknown setting %s. Known: %s" % (path, n, name, ", ".join(allowed)))
-        if len(value) > 1 and value[0] == value[-1] and value[0] in "'\"":
-            value = value[1:-1]
+        quoted = re.fullmatch(r"""(['"])(.*?)\1(?:\s+#.*)?""", value)
+        if quoted:
+            value = quoted[2]
         else:
             value = re.split(r"(?:^|\s+)#", value, maxsplit=1)[0]
         out[name] = value

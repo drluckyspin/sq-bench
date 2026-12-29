@@ -39,6 +39,10 @@ class Settings(TempDirTest):
         self.assertEqual(config.parse_env(path), {"A": "wiki datagov", "B": "a # b", "C": "4", "D": "",
                                                   "E": "", "F": "a#b"})
 
+    def test_quoted_value_then_comment(self):
+        path = self.write("x.env", """A="a # b"  # it's "c"\nB='/my dir/sq' # mine\nC="" # none\n""")
+        self.assertEqual(config.parse_env(path), {"A": "a # b", "B": "/my dir/sq", "C": ""})
+
     def test_mistakes_are_errors(self):
         for text in ("JOBZ=4\n", "JOBS 4\n", "export JOBS=4\n"):
             with self.subTest(text), self.assertRaises(SystemExit):
