@@ -10,10 +10,13 @@ The full numbers are in [`results-v0.60.0/`](results-v0.60.0/NOTES.md).
 
 ## Run it
 
-You need macOS or Linux, `make` and Python 3.11 or later. The published results used Python 3.12.
+You need macOS or Linux, `make` and [uv](https://docs.astral.sh/uv/) (`brew install uv`). uv installs the
+right Python and packages into `.venv`.
 
 ```bash
 git clone https://github.com/drluckyspin/sq-bench && cd sq-bench
+make setup     # install Python, the packages and sq
+make check     # is everything installed?
 make quick     # about 500 files per dataset. Do this first.
 make compare NEW=runs/v0.60.0-quick   # did you get the published answers?
 make run       # everything. Takes a few hours and about 30 GB of disk.
@@ -57,8 +60,8 @@ published numbers.
 | Input | How it's fixed |
 |---|---|
 | `sq` | A release version, checked against the release's checksums. It runs with an empty config, so your own settings can't affect it. |
-| DuckDB and other packages | Exact versions and hashes, in `requirements.txt`. |
-| Python | Not fixed, but recorded. `csv.Sniffer` is part of Python, so its answers can depend on the version. CI uses 3.12. |
+| DuckDB and other packages | Exact versions and hashes, in `uv.lock`. |
+| Python | An exact version, in `.python-version`, which uv installs. `csv.Sniffer` is part of Python, so its answers can depend on the version. |
 | Wiki (WikiDBs-10k, 42,472 tables) | One file on Zenodo, checked by SHA-256. This is the same data as the paper's. |
 | Data.gov | [`samples/datagov-2026-12.csv`](samples/datagov-2026-12.csv) lists our random sample of 10,000 files, 8,506 of them usable, with a SHA-256 for each. The paper didn't publish its sample. |
 
@@ -81,7 +84,7 @@ To publish a new run, use `make snapshot`, which copies it to `results-<sq versi
 
 ## Working on it
 
-`make check` runs what CI runs: the linter, the unit tests, and a self-test of the real tools on tiny
-files. To change a dependency, edit `requirements.in` or `requirements-dev.in` and run `make lock`.
+`make ci` runs the linter, the unit tests, and a self-test of the real tools on tiny files. To change a
+dependency, edit `pyproject.toml` and run `make lock`.
 
 [`docs/landing-in-sq.md`](docs/landing-in-sq.md) proposes how to move this into the `sq` repo.

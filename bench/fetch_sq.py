@@ -8,8 +8,6 @@ import subprocess
 import sys
 import tarfile
 
-import requests
-
 from .config import ROOT, repo_path, setting
 from .progress import log
 
@@ -33,16 +31,20 @@ def expected_sha256(checksums, asset):
 
 
 def get(url):
+    import requests  # here, so that `make check` can report on sq without the packages
+
     r = requests.get(url, timeout=(15, 120))
     if r.status_code != 200:
         sys.exit("ERROR: HTTP %d from %s" % (r.status_code, url))
     return r.content
 
 
-def download(version):
+def download(version, allowed=True):
     dest = ROOT / "bin" / ("sq-" + version)
     if dest.exists():
         return dest
+    if not allowed:
+        sys.exit("sq v%s hasn't been downloaded." % version)
     asset = asset_name(version, platform.system(), platform.machine())
     base = "%s/v%s/" % (RELEASES, version)
     want = expected_sha256(get(base + "checksums.txt").decode(), asset)
@@ -61,13 +63,13 @@ def download(version):
     return dest
 
 
-def locate():
+def locate(may_download=True):
     if setting("SQ_BIN"):
         path = repo_path(setting("SQ_BIN"))
         if not (path.is_file() and os.access(path, os.X_OK)):
             sys.exit("ERROR: SQ_BIN isn't an executable file: %s" % path)
         return path
-    return download(setting("SQ_VERSION").removeprefix("v"))
+    return download(setting("SQ_VERSION").removeprefix("v"), may_download)
 
 
 def version_of(sq_bin):

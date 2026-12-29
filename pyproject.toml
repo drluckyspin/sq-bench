@@ -1,6 +1,22 @@
+[project]
+name = "sq-bench"
+version = "0"
+description = "CSV header-detection benchmark for sq, DuckDB and Python"
+requires-python = ">=3.12"
+# Exact versions, because a different DuckDB can give different answers. uv.lock has the hashes.
+dependencies = [
+    "duckdb==2.0.1",
+    "requests==2.34.2",
+]
+
+[dependency-groups]
+dev = ["ruff==0.17.8"]
+
+[tool.uv]
+package = false
+
 [tool.ruff]
 line-length = 110
-target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "W"]

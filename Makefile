@@ -5,10 +5,9 @@
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
 
-# Only used to create .venv. The published results used Python 3.12, and csv.Sniffer is part of Python.
-PYTHON ?= $(shell command -v python3.12 || echo python3)
-PY := .venv/bin/python
-BENCH := $(PY) -m bench
+# uv creates .venv, with the Python in .python-version and the packages in uv.lock.
+RUN := uv run --no-sync
+BENCH := $(RUN) python -m bench
 
 # A published run to compare with, and optionally the run to compare (default: the current one).
 BASE ?= results-v0.60.0
@@ -18,68 +17,72 @@ NEW ?=
 help: ## Show this help.
 	@awk -F':.*## ' '/^[a-z-]+:.*## /{printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-.venv/.installed: requirements.txt requirements-dev.txt
-	@$(PYTHON) -c 'import sys; sys.exit(sys.version_info < (3, 11))' \
-		|| { echo "Python 3.11+ is required, but $(PYTHON) is $$($(PYTHON) --version). Set PYTHON."; exit 1; }
-	@test -x $(PY) || $(PYTHON) -m venv .venv
-	@$(PY) -m pip install -q --disable-pip-version-check --require-hashes -r requirements-dev.txt
-	@touch $@
+.PHONY: check
+check: ## Check that everything needed is installed. Changes nothing.
+	@scripts/check.sh
 
 .PHONY: setup
-setup: .venv/.installed ## Create .venv with the pinned dependencies. Other targets do this for you.
+setup: venv ## Install what `make check` checks for, except uv.
+	@$(BENCH) sq
+
+# Other targets depend on this, so .venv is always up to date. It's quick when there's nothing to do.
+.PHONY: venv
+venv:
+	@scripts/check.sh --uv-only
+	@uv sync --locked --quiet
 
 .PHONY: config
-config: setup ## Show every setting, its value and where it came from.
+config: venv ## Show every setting, its value and where it came from.
 	@$(BENCH) config
 
 # ---- Benchmark ---------------------------------------------------------------
 
 .PHONY: quick
 quick: export BENCH_PROFILE := quick
-quick: setup ## Run on about 500 files per dataset. Do this first.
+quick: venv ## Run on about 500 files per dataset. Do this first.
 	@$(BENCH) run
 
 .PHONY: run
-run: setup ## Run the full benchmark. Takes hours and 30 GB. Run it again to resume.
+run: venv ## Run the full benchmark. Takes hours and 30 GB. Run it again to resume.
 	@$(BENCH) run
 
 .PHONY: fetch
-fetch: setup ## Only download the data and build the test files.
+fetch: venv ## Only download the data and build the test files.
 	@$(BENCH) fetch
 
 .PHONY: score
-score: setup ## Rebuild the report from detections already made.
+score: venv ## Rebuild the report from detections already made.
 	@$(BENCH) score
 
 .PHONY: compare
-compare: setup ## Check whether any answer differs from BASE (default: results-v0.60.0).
+compare: venv ## Check whether any answer differs from BASE (default: results-v0.60.0).
 	@$(BENCH) compare $(BASE) $(NEW)
 
 .PHONY: snapshot
-snapshot: setup ## Copy the finished run to results-<version>/, ready to commit.
+snapshot: venv ## Copy the finished run to results-<version>/, ready to commit.
 	@$(BENCH) snapshot
 
 # ---- Development -------------------------------------------------------------
 
-.PHONY: check
-check: lint test selftest ## Run everything CI runs.
+.PHONY: ci
+ci: lint test selftest ## Run the linter and all the tests, as CI does.
 
 .PHONY: lint
-lint: setup ## Check the Python code.
-	@.venv/bin/ruff check
+lint: venv ## Check the Python code.
+	@$(RUN) ruff check
 
 .PHONY: test
-test: setup ## Run the unit tests. No network or sq needed.
-	@$(PY) -m unittest discover -s tests
+test: venv ## Run the unit tests. No network or sq needed.
+	@$(RUN) python -m unittest discover -s tests
 
 .PHONY: selftest
-selftest: setup ## Run the real tools on tiny files with known answers.
+selftest: venv ## Run the real tools on tiny files with known answers.
 	@$(BENCH) selftest
 
 .PHONY: lock
-lock: setup ## Update requirements*.txt after editing requirements*.in.
-	@CUSTOM_COMPILE_COMMAND="make lock" .venv/bin/pip-compile -q --generate-hashes --strip-extras -o requirements.txt requirements.in
-	@CUSTOM_COMPILE_COMMAND="make lock" .venv/bin/pip-compile -q --generate-hashes --strip-extras --allow-unsafe -o requirements-dev.txt requirements-dev.in
+lock: ## Update uv.lock after editing pyproject.toml.
+	@scripts/check.sh --uv-only
+	@uv lock
 
 .PHONY: clean
 clean: ## Remove .venv and caches. Keeps downloads and results.
