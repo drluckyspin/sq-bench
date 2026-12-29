@@ -63,10 +63,14 @@ def _work(task):
 
 def versions(sq_bin):
     import duckdb
-    git = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=ROOT, capture_output=True, text=True)
+    try:
+        git = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=ROOT, capture_output=True,
+                             text=True).stdout.strip()
+    except OSError:   # no git, such as in a container
+        git = ""
     return dict(sq=version_of(sq_bin), sq_sha256=hashlib.sha256(sq_bin.read_bytes()).hexdigest(),
                 duckdb=duckdb.__version__, python=platform.python_version(), platform=platform.platform(),
-                harness=git.stdout.strip() or "unknown",
+                harness=git or "unknown",
                 settings={k: SETTINGS[k][0] for k in ("DATASETS", "METHODS", "WIKI_LIMIT", "DATAGOV_N",
                                                       "DATAGOV_SAMPLE", "SQ_TIMEOUT")})
 

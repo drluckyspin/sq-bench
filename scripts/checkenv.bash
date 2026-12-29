@@ -84,7 +84,7 @@ show_help() {
     log_dim "  1. Checks if .env files exist, creates them from .env.example if missing"
     log_dim "  2. Validates that all required variables from .env.example are present"
     log_dim "  3. Ensures all variables have non-empty values"
-    log_dim "  4. In merge mode: syncs .env from .env.example, then validates (no prompts; for make check-env)"
+    log_dim "  4. In merge mode: syncs .env from .env.example, then validates (no prompts)"
 }
 
 
@@ -528,6 +528,13 @@ merge_env_files() {
       echo "$line" >>"$output_file"
     fi
   done <"$example_file"
+
+  # Keep settings that are only in $env_file, such as DATASETS=wiki, which .env.example invites
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] && ! grep -q "^${line%%=*}=" "$example_file"; then
+      echo "$line" >> "$output_file"
+    fi
+  done < "$env_file"
 
   log "${GREEN}✓${RESET} Smart merge completed. New file created ${DIM}$output_file"
 

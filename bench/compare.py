@@ -1,9 +1,9 @@
 """Compare two runs file by file: did any tool's answer change?
 
 Only copies tested in both are compared, so a quick run can be checked against a published full one.
-A published run may have tested only some tools. The answers of the others come from results/, the
-original run of all three. Data.gov files that have changed upstream since the sample was pinned are
-left out.
+A published run may have tested only some tools. Missing DuckDB and Python answers come from results/,
+the original run of all three, because their versions are pinned. Missing sq answers aren't compared.
+Data.gov files that have changed upstream since the sample was pinned are left out.
 Exits 1 if any answer differs, or if there's nothing to compare.
 """
 import csv

@@ -126,24 +126,25 @@ def snapshot(sq_version):
         sys.exit("ERROR: no finished run in %s. For a quick run, add BENCH_PROFILE=quick." % src)
     if dest.exists():
         sys.exit("ERROR: %s already exists" % dest)
-    part = dest.with_name(dest.name + ".part")   # renamed once it's complete
-    if part.exists():
-        shutil.rmtree(part)
-    part.mkdir()
-    for f in sorted(src.rglob("*")):
-        rel = f.relative_to(src)
-        if f.is_dir():
-            (part / rel).mkdir(exist_ok=True)
-        elif f.name in ("pairs.csv", ".lock"):
-            continue   # pairs.csv is large, and `make fetch` rebuilds it
-        elif f.name == "detections.jsonl":
-            # mtime=0, so that the same results always give the same bytes.
-            with open(f, "rb") as fi, open(part / (str(rel) + ".gz"), "wb") as fo, \
-                    gzip.GzipFile("", "wb", 9, fo, mtime=0) as gz:
-                shutil.copyfileobj(fi, gz)
-        else:
-            shutil.copyfile(f, part / rel)
-    part.rename(dest)
+    with lock(src, "BENCH_RESULTS"):   # not while a run is still writing to it
+        part = dest.with_name(dest.name + ".part")   # renamed once it's complete
+        if part.exists():
+            shutil.rmtree(part)
+        part.mkdir()
+        for f in sorted(src.rglob("*")):
+            rel = f.relative_to(src)
+            if f.is_dir():
+                (part / rel).mkdir(exist_ok=True)
+            elif f.name in ("pairs.csv", ".lock"):
+                continue   # pairs.csv is large, and `make fetch` rebuilds it
+            elif f.name == "detections.jsonl":
+                # mtime=0, so that the same results always give the same bytes.
+                with open(f, "rb") as fi, open(part / (str(rel) + ".gz"), "wb") as fo, \
+                        gzip.GzipFile("", "wb", 9, fo, mtime=0) as gz:
+                    shutil.copyfileobj(fi, gz)
+            else:
+                shutil.copyfile(f, part / rel)
+        part.rename(dest)
     log("Wrote %s. Add a NOTES.md, then commit it." % dest)
 
 
