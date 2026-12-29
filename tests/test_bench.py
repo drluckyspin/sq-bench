@@ -59,6 +59,21 @@ class Settings(TempDirTest):
         self.assertNotIn("SQ_VERSION", example)   # a copy would go stale when the pin moves
 
 
+class ConfigTable(unittest.TestCase):
+    SETTINGS = {"JOBS": ("", ".env"), "SQ_TIMEOUT": ("90", "environment")}
+    DEFAULTS = {"JOBS": "", "SQ_TIMEOUT": "60"}
+
+    def test_changed_values_stand_out(self):
+        jobs, timeout = cli.config_table(self.SETTINGS, self.DEFAULTS, color=True).splitlines()[:2]
+        self.assertNotIn("\033[93m", jobs)
+        self.assertIn("\033[93m90", timeout)
+
+    def test_plain_when_not_a_terminal(self):
+        table = cli.config_table(self.SETTINGS, self.DEFAULTS, color=False)
+        self.assertNotIn("\033", table)
+        self.assertEqual(table.split(), ["JOBS", "(blank)", ".env", "SQ_TIMEOUT", "90", "environment"])
+
+
 class Lock(TempDirTest):
     def lock(self):
         return cli.lock(self.dir, "BENCH_DATA")

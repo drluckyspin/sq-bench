@@ -56,6 +56,7 @@ def load_settings(root=ROOT, environ=os.environ):
 
 
 SETTINGS = load_settings()
+DEFAULTS = parse_env(ROOT / "config" / "bench.env")
 
 
 def setting(name):

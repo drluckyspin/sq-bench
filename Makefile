@@ -46,4 +46,7 @@ selftest: check_venv
 
 .PHONY: config ## Show every setting, its value and where it came from
 config: check_venv
+	@$(LOGGER) log_separator
+	@$(LOGGER) log_info "Settings"
+	@echo ""
 	@$(BENCH) config

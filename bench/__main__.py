@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from . import compare, fetch_sq, run_detect
-from .config import ALL_DATASETS, DATA, ROOT, SETTINGS, choices, repo_path, setting
+from .config import ALL_DATASETS, DATA, DEFAULTS, ROOT, SETTINGS, choices, repo_path, setting
 from .progress import duration, log
 
 STEPS = {
@@ -148,6 +148,23 @@ def snapshot(sq_version):
     log("Wrote %s. Add a NOTES.md, then commit it." % dest)
 
 
+def config_table(settings, defaults, color):
+    """Every setting, its value and its source. Values that differ from the pinned default stand out."""
+    # The colors in scripts/log.bash.
+    blue, white, yellow, dim, reset = ("\033[94m", "\033[97m", "\033[93m", "\033[2m", "\033[0m") if color \
+        else ("",) * 5
+    lines, changed = [], False
+    for name, (value, source) in settings.items():
+        differs = value != defaults[name]
+        changed = changed or differs
+        style = yellow if differs else white if value else dim
+        lines.append(" %s%-15s%s %s%-34s%s %s%s%s" % (blue, name, reset, style, value or "(blank)", reset,
+                                                     yellow if differs else dim, source, reset))
+    if changed and color:
+        lines += ["", " %sYellow: not the default in config/bench.env%s" % (dim, reset)]
+    return "\n".join(lines)
+
+
 def main():
     ap = argparse.ArgumentParser(prog="python -m bench", description=__doc__)
     sub = ap.add_subparsers(dest="command", required=True)
@@ -160,8 +177,7 @@ def main():
     args = ap.parse_args()
 
     if args.command == "config":
-        for name, (value, source) in SETTINGS.items():
-            print("%-15s %-34s %s" % (name, value or "(blank)", source))
+        print(config_table(SETTINGS, DEFAULTS, color=sys.stdout.isatty() and "NO_COLOR" not in os.environ))
         return 0
     if args.command == "compare" and args.new:
         return compare.main(args.base, args.new)
