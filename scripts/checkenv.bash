@@ -84,7 +84,7 @@ show_help() {
     log_dim "  1. Checks if .env files exist, creates them from .env.example if missing"
     log_dim "  2. Validates that all required variables from .env.example are present"
     log_dim "  3. Ensures all variables have non-empty values"
-    log_dim "  4. In merge mode: syncs .env from .env.example, then validates (no prompts)"
+    log_dim "  4. In merge mode: syncs .env from .env.example, then validates (no prompts; for make check-env)"
 }
 
 
@@ -175,7 +175,10 @@ process_env_files() {
 
         if [ "$MERGE_MODE" = true ]; then
             # Merge mode: sync keys from .env.example, then validate (no prompts).
-            merge_env_files "$env_file"
+            # check_env_file creates a missing file, so there's nothing to merge then.
+            if [ -f "$env_file" ]; then
+                merge_env_files "$env_file"
+            fi
             check_env_file "$env_file" || exit 1
         else
             # Normal mode: check and validate environment file

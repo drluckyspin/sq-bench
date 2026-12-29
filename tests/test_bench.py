@@ -52,7 +52,7 @@ class Settings(TempDirTest):
                 config.parse_env(self.write("x.env", text), allowed=["JOBS"])
 
     def test_example_matches_the_defaults(self):
-        """`make check` copies .env.example to .env, so its values mustn't change what's measured."""
+        """`make check-env` copies .env.example to .env, so its values mustn't change what's measured."""
         defaults = config.parse_env(config.ROOT / "config/bench.env")
         example = config.parse_env(config.ROOT / ".env.example", allowed=defaults)
         self.assertEqual(example, {k: defaults[k] for k in example})

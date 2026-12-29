@@ -151,8 +151,9 @@ def snapshot(sq_version):
 def main():
     ap = argparse.ArgumentParser(prog="python -m bench", description=__doc__)
     sub = ap.add_subparsers(dest="command", required=True)
-    for name in (*STEPS, "snapshot", "config", "sq"):
+    for name in (*STEPS, "snapshot", "config"):
         sub.add_parser(name)
+    sub.add_parser("sq").add_argument("--no-download", action="store_true")
     cmp_args = sub.add_parser("compare")
     cmp_args.add_argument("base", type=Path)
     cmp_args.add_argument("new", type=Path, nargs="?", help="default: the current run")
@@ -165,7 +166,7 @@ def main():
     if args.command == "compare" and args.new:
         return compare.main(args.base, args.new)
 
-    sq_bin = fetch_sq.locate()
+    sq_bin = fetch_sq.locate(may_download=not getattr(args, "no_download", False))
     sq_version = fetch_sq.version_of(sq_bin)
     if args.command == "sq":
         print("sq %s (%s)" % (sq_version, os.path.relpath(sq_bin, ROOT)))

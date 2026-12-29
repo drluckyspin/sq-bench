@@ -10,13 +10,12 @@ The full numbers are in [`results-v0.60.0/`](results-v0.60.0/NOTES.md).
 
 ## Run it
 
-You need macOS or Linux, `make` and [uv](https://docs.astral.sh/uv/) (`brew install uv`). `make check`
-does the rest: it installs the exact Python and packages in `.venv` and `sq` in `bin/`, and creates
-`.env`. Homebrew can't do that part, because it only has the latest versions.
+You need macOS or Linux, `make` and [uv](https://docs.astral.sh/uv/) (`brew install uv`).
 
 ```bash
 git clone https://github.com/drluckyspin/sq-bench && cd sq-bench
-make check     # check and install everything. Run this first.
+make deps      # install Python and the packages in .venv, and sq in bin/
+make check     # is everything installed? This changes nothing.
 make quick     # about 500 files per dataset. Do this before a full run.
 make compare NEW=runs/v0.60.0-quick   # did you get the published answers?
 make run       # everything. Takes a few hours and about 30 GB of disk.
@@ -30,7 +29,8 @@ To follow one from another terminal, use `tail -f runs/*/run.log`.
 ## Settings
 
 [`config/bench.env`](config/bench.env) lists every setting with its default. To change one, set it
-on the command line, or in `.env`, which `make check` creates from [`.env.example`](.env.example):
+on the command line, or in `.env`. `make check-env` creates `.env` from [`.env.example`](.env.example),
+and adds any settings that yours is missing:
 
 ```bash
 make run DATASETS=wiki JOBS=4             # one command
