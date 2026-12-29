@@ -119,6 +119,27 @@ def count_records(text, limit):
     return n
 
 
+def drop_partial_record(text):
+    """The byte cap can cut inside a quoted multi-line field; return text without that last record."""
+    import io
+    lines = io.StringIO(text, newline="")
+    seen = [0]
+
+    def gen():
+        for ln in lines:
+            seen[0] += len(ln)
+            yield ln
+
+    end = 0
+    try:
+        for _ in csv.reader(gen(), strict=True):
+            end = seen[0]
+    except csv.Error as e:
+        if "unexpected end of data" in str(e):
+            return text[:end]
+    return text
+
+
 def fetch_one(pkg_id, url, out_dir):
     try:
         with requests.get(url, stream=True, timeout=(15, 30), headers=UA, allow_redirects=True) as r:
@@ -143,6 +164,11 @@ def fetch_one(pkg_id, url, out_dir):
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
         return pkg_id, url, "invalid_encoding"
+    status = "ok"
+    if truncated:
+        whole = drop_partial_record(text)
+        status = "ok_truncated" if whole == text else "ok_truncated_midrecord"
+        text = whole
     head = text.lstrip()[:200].lower()
     if not head:
         return pkg_id, url, "empty"
@@ -157,7 +183,7 @@ def fetch_one(pkg_id, url, out_dir):
         return pkg_id, url, "too_few_rows"
     path = out_dir / (pkg_id + ".csv")
     path.write_text(text, encoding="utf-8")
-    return pkg_id, url, "ok" + ("_truncated" if truncated else "")
+    return pkg_id, url, status
 
 
 def main():
