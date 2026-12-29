@@ -4,6 +4,7 @@ bin/
 data/
 runs/
 results*/*/detections.jsonl
+results-*.part/
 __pycache__/
 *.pyc
 .ruff_cache/

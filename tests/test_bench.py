@@ -172,6 +172,19 @@ class Compare(TempDirTest):
         self.assertIn("so compared with original", out)
         self.assertIn("DIFFERENT: 1 of 2", out)
 
+    def test_sq_is_never_compared_with_the_original_run(self):
+        base = self.dir / "base"
+        base.mkdir()
+        with mock.patch.object(compare, "ORIGINAL", self.results("original", {"a": 0})):
+            rc, out = self.compare(base, self.results("new", {"a": 1}))
+        self.assertEqual(rc, 1)
+        self.assertIn("so not compared", out)
+        self.assertIn("Nothing to compare", out)
+
+    def test_missing_base_is_an_error(self):
+        with self.assertRaisesRegex(SystemExit, "no such run"):
+            self.compare(self.dir / "typo", self.results("new", {"a": 1}))
+
     def test_nothing_in_common(self):
         rc, _ = self.compare(self.results("base", {"a": 1}), self.results("new", {"b": 1}))
         self.assertEqual(rc, 1)
@@ -219,6 +232,7 @@ class DatagovSample(TempDirTest):
             return pkg_id, url, "ok"
 
         with mock.patch.object(fetch_datagov, "ds_dir", lambda _: self.dir), \
+                mock.patch.dict(config.SETTINGS, DATAGOV_SAMPLE=("pinned.csv", "test")), \
                 mock.patch.object(fetch_datagov, "data_rel", str), \
                 mock.patch.object(fetch_datagov, "fetch_one", fetch_one), \
                 mock.patch.object(fetch_datagov, "pinned_sample",

@@ -95,20 +95,24 @@ def snapshot(sq_version):
         sys.exit("ERROR: no finished run in %s" % src)
     if dest.exists():
         sys.exit("ERROR: %s already exists" % dest)
-    dest.mkdir()
+    part = dest.with_name(dest.name + ".part")   # renamed once it's complete
+    if part.exists():
+        shutil.rmtree(part)
+    part.mkdir()
     for f in sorted(src.rglob("*")):
         rel = f.relative_to(src)
         if f.is_dir():
-            (dest / rel).mkdir(exist_ok=True)
+            (part / rel).mkdir(exist_ok=True)
         elif f.name == "pairs.csv":
             continue   # large, and `make fetch` rebuilds it
         elif f.name == "detections.jsonl":
             # mtime=0, so that the same results always give the same bytes.
-            with open(f, "rb") as fi, open(dest / (str(rel) + ".gz"), "wb") as fo, \
+            with open(f, "rb") as fi, open(part / (str(rel) + ".gz"), "wb") as fo, \
                     gzip.GzipFile("", "wb", 9, fo, mtime=0) as gz:
                 shutil.copyfileobj(fi, gz)
         else:
-            shutil.copyfile(f, dest / rel)
+            shutil.copyfile(f, part / rel)
+    part.rename(dest)
     log("Wrote %s. Add a NOTES.md, then commit it." % dest)
 
 

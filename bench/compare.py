@@ -9,11 +9,13 @@ Exits 1 if any answer differs, or if there's nothing to compare.
 import csv
 import gzip
 import json
+import sys
 
 from .config import ALL_DATASETS, ALL_METHODS, ROOT
 
 SHOW = 10
 ORIGINAL = ROOT / "results"
+PINNED_METHODS = {"duckdb", "python"}   # the same versions in every run, unlike sq
 
 
 def load(results, dataset):
@@ -43,6 +45,9 @@ def drifted(results):
 
 
 def main(base, new):
+    for path in (base, new):
+        if not path.is_dir():
+            sys.exit("ERROR: no such run: %s" % path)
     print("Base: %s\nNew:  %s" % (base, new))
     skip = drifted(base) | drifted(new)
     compared = changed = 0
@@ -50,7 +55,7 @@ def main(base, new):
         a, b = load(base, ds), load(new, ds)
         missing = {k[2] for k in b} - {k[2] for k in a}
         if missing:
-            original = {k: v for k, v in load(ORIGINAL, ds).items() if k[2] in missing}
+            original = {k: v for k, v in load(ORIGINAL, ds).items() if k[2] in missing & PINNED_METHODS}
             a.update(original)
             for method in sorted(missing):
                 print("%-8s %-7s not in %s, %s" % (ds, method, base, "so compared with %s" % ORIGINAL.name

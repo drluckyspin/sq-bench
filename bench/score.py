@@ -12,7 +12,7 @@ import json
 import statistics
 from datetime import datetime
 
-from .config import ALL_DATASETS, ALL_METHODS, DATA, PAPER_TABLE1, RESULTS, choices
+from .config import ALL_DATASETS, ALL_METHODS, DATA, PAPER_TABLE1, RESULTS
 
 LABEL = {"sq": "sq", "duckdb": "DuckDB", "python": "Python Sniffer", "ours": "Paper's method"}
 DS_LABEL = {"wiki": "Wiki (WikiDBs-10k)", "datagov": "Data.gov"}
@@ -119,7 +119,7 @@ def main():
               "3 records removed (truth: no header), as in van Renen et al., *Improving Data "
               "Preparation for CSV Files with LLMs* (QDB'26), Section 2.4.\n")
 
-    for ds in choices("DATASETS", ALL_DATASETS):
+    for ds in ALL_DATASETS:   # whatever this run has, even if DATASETS is narrower now
         pairs, dets = load(ds)
         if not pairs:
             continue
