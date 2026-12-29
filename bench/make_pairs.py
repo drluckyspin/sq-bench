@@ -1,4 +1,4 @@
-"""Build the labelled evaluation set, exactly as the paper describes:
+"""Build the labeled evaluation set, exactly as the paper describes:
 
 "For each dataset, we created two copies of the CSV files: one with the original header row,
 and one where we removed the first three rows, simulating a case where the header row is missing."
@@ -10,13 +10,20 @@ Records are split CSV-aware (quoted multi-line fields are not cut). Original byt
 Also computes an 'all_string' flag per file (no numeric cell in the first 20 data rows), which is
 the slice where the paper says type-based sniffers struggle.
 """
-import argparse
 import csv
 import hashlib
 import io
 import sys
 
-from .config import MIN_RECORDS, ROWS_REMOVED_FOR_NO_HEADER, ds_dir
+from .config import (
+    ALL_DATASETS,
+    DATA,
+    MIN_RECORDS,
+    ROWS_REMOVED_FOR_NO_HEADER,
+    choices,
+    data_rel,
+    ds_dir,
+)
 from .progress import Progress, log
 
 csv.field_size_limit(min(sys.maxsize, 2 ** 31 - 1))
@@ -63,19 +70,18 @@ def process(dataset):
     d = ds_dir(dataset)
     man = d / "manifest.csv"
     if not man.exists():
-        log("[%s] no manifest, skipping" % dataset)
-        return
+        sys.exit("ERROR: no %s. Run `make fetch`." % man)
     out = d / "pairs"
     out.mkdir(exist_ok=True)
     rows, skipped = [], {}
     with open(man, newline="") as fh:
         entries = list(csv.DictReader(fh))
-    log("[%s] building labelled copies from %d files" % (dataset, len(entries)))
+    log("[%s] building labeled copies from %d files" % (dataset, len(entries)))
     progress = Progress(dataset, len(entries))
     for e in entries:
         progress.advance()
         try:
-            text = open(e["path"], encoding="utf-8-sig", newline="").read()
+            text = (DATA / e["path"]).read_bytes().decode("utf-8-sig")
             lines, ends, recs = split_records(text)
         except (UnicodeDecodeError, csv.Error, OSError) as ex:
             skipped[type(ex).__name__] = skipped.get(type(ex).__name__, 0) + 1
@@ -94,21 +100,18 @@ def process(dataset):
         feats = dict(all_string=int(all_string(recs[1:21])), n_cols=len(recs[0]),
                      n_records=len(ends))
         rows.append(dict(id=e["id"], copy="with_header", truth=1, path=e["path"], **feats))
-        rows.append(dict(id=e["id"], copy="no_header", truth=0, path=str(nh_path), **feats))
+        rows.append(dict(id=e["id"], copy="no_header", truth=0, path=data_rel(nh_path), **feats))
     with open(d / "pairs.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=["id", "copy", "truth", "path", "all_string",
                                            "n_cols", "n_records"])
         w.writeheader()
         w.writerows(rows)
-    log("[%s] files: %d usable, skipped: %s -> %d labelled copies"
+    log("[%s] files: %d usable, skipped: %s -> %d labeled copies"
         % (dataset, len(rows) // 2, skipped or "none", len(rows)))
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("datasets", nargs="*", default=["wiki", "datagov"])
-    args = ap.parse_args()
-    for ds in args.datasets:
+    for ds in choices("DATASETS", ALL_DATASETS):
         process(ds)
 
 

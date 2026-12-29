@@ -13,9 +13,9 @@ import os
 import subprocess
 import tempfile
 
-from .config import PY_SNIFFER_SAMPLE_BYTES
+from .config import PY_SNIFFER_SAMPLE_BYTES, number
 
-_SQ_CONFIG_DIR = None
+_SQ_CONFIG_DIR = None   # the caller may set this, to control where it's created
 _DUCK = None
 
 
@@ -32,16 +32,16 @@ def _sq_env():
     global _SQ_CONFIG_DIR
     if _SQ_CONFIG_DIR is None:
         _SQ_CONFIG_DIR = tempfile.mkdtemp(prefix="sqbench-cfg-")
-    env = dict(os.environ)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("SQ_")}
     env["SQ_CONFIG"] = _SQ_CONFIG_DIR
     return env
 
 
-def detect_sq(path, sq_bin, timeout=60):
+def detect_sq(path, sq_bin):
     try:
         with open(path, "rb") as fh:
             p = subprocess.run([sq_bin, "inspect", "-j", "--ingest.driver", "csv", "--no-cache"],
-                               stdin=fh, capture_output=True, timeout=timeout, env=_sq_env())
+                               stdin=fh, capture_output=True, timeout=number("SQ_TIMEOUT"), env=_sq_env())
     except subprocess.TimeoutExpired:
         return None, "timeout"
     if p.returncode != 0:
@@ -80,5 +80,3 @@ def detect_python(path):
     except Exception as e:  # noqa: BLE001
         return None, "%s:%s" % (type(e).__name__, str(e)[:150])
 
-
-METHODS = ("sq", "duckdb", "python")

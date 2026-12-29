@@ -1,0 +1,141 @@
+"""The benchmark's command line. The Makefile calls this; see `make help`."""
+import argparse
+import gzip
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from . import compare, fetch_sq
+from .config import ALL_DATASETS, ROOT, SETTINGS, choices, repo_path, setting
+from .progress import duration, log
+
+STEPS = {
+    "selftest": ["Selftest"],
+    "fetch": ["Fetching", "Building labeled pairs"],
+    "score": ["Scoring"],
+    "run": ["Selftest", "Fetching", "Building labeled pairs", "Running detectors", "Scoring"],
+}
+MODULES = {"Selftest": "selftest", "Building labeled pairs": "make_pairs",
+           "Running detectors": "run_detect", "Scoring": "score"}
+
+
+def run_dir(sq_version):
+    if setting("BENCH_RESULTS"):
+        return repo_path(setting("BENCH_RESULTS"))
+    name = re.sub(r"[^\w.+-]", "_", sq_version)
+    if os.environ.get("BENCH_PROFILE"):
+        name += "-" + os.environ["BENCH_PROFILE"]
+    return ROOT / "runs" / name
+
+
+def plan(command, datasets):
+    """[(title, module)]"""
+    out = []
+    for title in STEPS[command]:
+        if title == "Fetching":
+            out += [("Fetching %s" % ds, "fetch_" + ds) for ds in datasets]
+        else:
+            out.append((title, MODULES[title]))
+    return out
+
+
+def run_steps(command, sq_bin, sq_version):
+    datasets = choices("DATASETS", ALL_DATASETS)
+    results = run_dir(sq_version)
+    results.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, SQ_BIN=str(sq_bin), BENCH_RESULTS=str(results))
+    steps = plan(command, datasets)
+    start = time.monotonic()
+    with open(results / "run.log", "a", encoding="utf-8") as logfile:
+        def say(line):
+            print(line, flush=True)
+            logfile.write(line + "\n")
+            logfile.flush()
+
+        def stamp(msg):
+            say("%s  %s" % (time.strftime("%Y-%m-%d %H:%M:%S%z"), msg))
+
+        stamp("sq %s, results in %s" % (sq_version, results))
+        for i, (title, module) in enumerate(steps, 1):
+            say("")
+            stamp("==> Step %d/%d: %s" % (i, len(steps), title))
+            began = time.monotonic()
+            p = subprocess.Popen([sys.executable, "-u", "-m", "bench." + module], cwd=ROOT, env=env,
+                                 text=True, errors="replace",
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            try:
+                for line in p.stdout:
+                    say(line.rstrip("\n"))
+                rc = p.wait()
+            except KeyboardInterrupt:
+                p.wait()
+                stamp("Interrupted in step %d/%d: %s. Run it again to resume." % (i, len(steps), title))
+                return 130
+            took = duration(time.monotonic() - began)
+            if rc != 0:
+                stamp("FAILED (exit %d) in step %d/%d: %s, after %s" % (rc, i, len(steps), title, took))
+                return 1
+            stamp("Finished step %d/%d in %s" % (i, len(steps), took))
+        say("")
+        stamp("Done in %s" % duration(time.monotonic() - start))
+        if (results / "REPORT.md").exists():
+            stamp("Report: %s" % (results / "REPORT.md"))
+    return 0
+
+
+def snapshot(sq_version):
+    """Copy a finished run to results-<version>/, ready to commit."""
+    src = run_dir(sq_version)
+    dest = ROOT / ("results-" + src.name)
+    if not (src / "REPORT.md").exists():
+        sys.exit("ERROR: no finished run in %s" % src)
+    if dest.exists():
+        sys.exit("ERROR: %s already exists" % dest)
+    dest.mkdir()
+    for f in sorted(src.rglob("*")):
+        rel = f.relative_to(src)
+        if f.is_dir():
+            (dest / rel).mkdir(exist_ok=True)
+        elif f.name == "detections.jsonl":
+            # mtime=0, so that the same results always give the same bytes.
+            with open(f, "rb") as fi, open(dest / (str(rel) + ".gz"), "wb") as fo, \
+                    gzip.GzipFile("", "wb", 9, fo, mtime=0) as gz:
+                shutil.copyfileobj(fi, gz)
+        else:
+            shutil.copyfile(f, dest / rel)
+    log("Wrote %s. Add a NOTES.md, then commit it." % dest)
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="python -m bench", description=__doc__)
+    sub = ap.add_subparsers(dest="command", required=True)
+    for name in (*STEPS, "snapshot", "config"):
+        sub.add_parser(name)
+    cmp_args = sub.add_parser("compare")
+    cmp_args.add_argument("base", type=Path)
+    cmp_args.add_argument("new", type=Path, nargs="?", help="default: the current run")
+    args = ap.parse_args()
+
+    if args.command == "config":
+        for name, (value, source) in SETTINGS.items():
+            print("%-15s %-34s %s" % (name, value or "(blank)", source))
+        return 0
+    if args.command == "compare" and args.new:
+        return compare.main(args.base, args.new)
+
+    sq_bin = fetch_sq.locate()
+    sq_version = fetch_sq.version_of(sq_bin)
+    if args.command == "compare":
+        return compare.main(args.base, run_dir(sq_version))
+    if args.command == "snapshot":
+        snapshot(sq_version)
+        return 0
+    return run_steps(args.command, sq_bin, sq_version)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

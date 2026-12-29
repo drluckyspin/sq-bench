@@ -1,6 +1,6 @@
 """Timestamped progress output, shared by every step.
 
-run.sh copies all output to results/run.log, so `tail -f results/run.log` follows a run.
+bench/__main__.py copies all output to run.log in the results directory, so tail -f follows a run.
 """
 import time
 
