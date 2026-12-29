@@ -17,7 +17,7 @@ right Python and packages into `.venv`.
 git clone https://github.com/drluckyspin/sq-bench && cd sq-bench
 make setup     # install Python, the packages and sq
 make check     # is everything installed?
-make quick     # about 500 files per dataset. Do this first.
+make quick     # about 500 files per dataset. Do this before a full run.
 make compare NEW=runs/v0.60.0-quick   # did you get the published answers?
 make run       # everything. Takes a few hours and about 30 GB of disk.
 ```

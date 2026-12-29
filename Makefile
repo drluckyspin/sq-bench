@@ -39,7 +39,7 @@ config: venv ## Show every setting, its value and where it came from.
 
 .PHONY: quick
 quick: export BENCH_PROFILE := quick
-quick: venv ## Run on about 500 files per dataset. Do this first.
+quick: venv ## Run on about 500 files per dataset. Do this before a full run.
 	@$(BENCH) run
 
 .PHONY: run
