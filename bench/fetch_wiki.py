@@ -90,9 +90,10 @@ def main():
             z.extractall(raw)
         marker.touch()
 
+    # Each database has tables/ and a duplicate variant tables_with_ids/ (cells carry Wikidata IDs);
+    # the archive root also holds an index, databases-info.csv. Only tables/ is the 42,472-table corpus.
     csvs = sorted(p for p in raw.rglob("*.csv")
-                  if "item_id" not in str(p.relative_to(raw)).lower()
-                  and "__MACOSX" not in str(p))
+                  if p.parent.name == "tables" and "__MACOSX" not in str(p))
     print("Found %d CSV files" % len(csvs))
     if args.limit and args.limit < len(csvs):
         csvs = sorted(random.Random(SEED).sample(csvs, args.limit))

@@ -1,10 +1,13 @@
-"""Randomly sample CSV datasets from the Data.gov catalog (CKAN API) and download one CSV each.
+"""Randomly sample CSV datasets from the Data.gov catalog and download one CSV each.
 
 Paper: "We randomly picked 10 k datasets from the portal and then filtered out invalid downloads
 (some links were broken), files with fewer than three rows, files with invalid encodings, and
 non-CSV formats (e.g., HTML, JSON). After these cleaning steps a total of 7943 CSV files remained."
 
 The paper's exact sample is NOT published, so this draws a fresh, seeded random sample.
+Data.gov retired its CKAN API in 2026. The replacement search API has no format filter, so this
+lists the whole catalog once, keeps datasets that declare a CSV distribution (cached in frame.csv),
+and draws a simple random sample from that list.
 Downloads are capped at DATAGOV_MAX_BYTES and trimmed to the last newline (header detection
 only needs the head of the file; DuckDB samples 20,480 rows by default).
 
@@ -21,22 +24,35 @@ import requests
 
 from .config import DATAGOV_MAX_BYTES, MIN_RECORDS, SEED, ds_dir
 
-CKAN = "https://catalog.data.gov/api/3/action/package_search"
+CATALOG = "https://catalog.data.gov/api/v1/search"
+csv.field_size_limit(2 ** 31 - 1)   # same as make_pairs; the 128 KB default rejects geometry columns
+
 UA = {"User-Agent": "sq-header-bench/1.0 (research benchmark; header detection)"}
-PAGE = 100
+PAGE = 500   # per_page=1000 and sort=title return HTTP 500
 
 
-def ckan(params):
-    for attempt in range(5):
+def catalog_page(params):
+    for attempt in range(6):
         try:
-            r = requests.get(CKAN, params=params, headers=UA, timeout=60)
+            r = requests.get(CATALOG, params=params, headers=UA, timeout=120)
             r.raise_for_status()
-            return r.json()["result"]
+            return r.json()
         except Exception as e:  # noqa: BLE001
             wait = 2 ** attempt
-            print("  CKAN error (%s), retry in %ds" % (e, wait), flush=True)
+            print("  Catalog error (%s), retry in %ds" % (e, wait), flush=True)
             time.sleep(wait)
-    sys.exit("ERROR: Data.gov CKAN API unreachable at %s. See HANDOFF.md section 'Data.gov'." % CKAN)
+    sys.exit("ERROR: Data.gov catalog API unreachable at %s. See HANDOFF.md section 2." % CATALOG)
+
+
+def as_package(item):
+    """DCAT record -> the {id, resources: [{format, url}]} shape csv_resource() reads."""
+    res = []
+    for dist in (item.get("dcat") or {}).get("distribution") or []:
+        if isinstance(dist, dict):
+            fmt = str(dist.get("format") or dist.get("mediaType") or "").strip().lower()
+            fmt = "csv" if fmt.split(";")[0].strip() in ("csv", ".csv", "text/csv") else fmt
+            res.append({"format": fmt, "url": dist.get("downloadURL") or dist.get("accessURL") or ""})
+    return {"id": item["_sort"][-1], "resources": res}
 
 
 def csv_resource(pkg):
@@ -49,28 +65,43 @@ def csv_resource(pkg):
     return None
 
 
-def sample_packages(n):
-    base = {"fq": "res_format:CSV", "rows": 0}
-    total = ckan(base)["count"]
-    print("Data.gov packages with a CSV resource: %d" % total)
-    rng = random.Random(SEED)
-    starts = list(range(0, total, PAGE))
-    rng.shuffle(starts)
-    picked, seen = [], set()
-    for s in starts:
-        if len(picked) >= n:
-            break
-        res = ckan({"fq": "res_format:CSV", "rows": PAGE, "start": s, "sort": "name asc"})
-        pkgs = res["results"]
-        rng.shuffle(pkgs)
-        for pkg in pkgs[: max(1, PAGE // 10)]:  # take a few per page for spread
-            if pkg["id"] in seen:
-                continue
+def csv_frame(path):
+    """Every catalog dataset with a declared CSV distribution, as [(id, url)] sorted by id."""
+    if path.exists():
+        with open(path, newline="") as fh:
+            return [(r["id"], r["url"]) for r in csv.DictReader(fh)]
+    frame, seen, after, pages = {}, set(), None, 0
+    while True:
+        params = {"q": "", "sort": "last_harvested_date", "per_page": PAGE}
+        if after:
+            params["after"] = after
+        doc = catalog_page(params)
+        for item in doc["results"]:
+            pkg = as_package(item)
+            seen.add(pkg["id"])
             url = csv_resource(pkg)
-            if url:
-                seen.add(pkg["id"])
-                picked.append((pkg["id"], url))
-        print("  sampled %d / %d" % (len(picked), n), flush=True)
+            if url and any(r["format"] == "csv" for r in pkg["resources"]):
+                frame[pkg["id"]] = url
+        pages += 1
+        if pages % 50 == 0:
+            print("  listed %d datasets, %d with CSV" % (len(seen), len(frame)), flush=True)
+        after = doc.get("after")
+        if not after or not doc["results"]:
+            break
+    print("Data.gov datasets listed: %d; with a CSV resource: %d" % (len(seen), len(frame)))
+    rows = sorted(frame.items())
+    tmp = path.with_suffix(".part")
+    with open(tmp, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["id", "url"])
+        w.writerows(rows)
+    tmp.rename(path)
+    return rows
+
+
+def sample_packages(n):
+    picked = csv_frame(ds_dir("datagov") / "frame.csv")
+    random.Random(SEED).shuffle(picked)
     return picked[:n]
 
 
