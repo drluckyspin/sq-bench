@@ -1,0 +1,195 @@
+"""Randomly sample CSV datasets from the Data.gov catalog (CKAN API) and download one CSV each.
+
+Paper: "We randomly picked 10 k datasets from the portal and then filtered out invalid downloads
+(some links were broken), files with fewer than three rows, files with invalid encodings, and
+non-CSV formats (e.g., HTML, JSON). After these cleaning steps a total of 7943 CSV files remained."
+
+The paper's exact sample is NOT published, so this draws a fresh, seeded random sample.
+Downloads are capped at DATAGOV_MAX_BYTES and trimmed to the last newline (header detection
+only needs the head of the file; DuckDB samples 20,480 rows by default).
+
+Resumable: re-running skips packages already attempted (see fetch_log.csv).
+"""
+import argparse
+import csv
+import random
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+import requests
+
+from .config import DATAGOV_MAX_BYTES, MIN_RECORDS, SEED, ds_dir
+
+CKAN = "https://catalog.data.gov/api/3/action/package_search"
+UA = {"User-Agent": "sq-header-bench/1.0 (research benchmark; header detection)"}
+PAGE = 100
+
+
+def ckan(params):
+    for attempt in range(5):
+        try:
+            r = requests.get(CKAN, params=params, headers=UA, timeout=60)
+            r.raise_for_status()
+            return r.json()["result"]
+        except Exception as e:  # noqa: BLE001
+            wait = 2 ** attempt
+            print("  CKAN error (%s), retry in %ds" % (e, wait), flush=True)
+            time.sleep(wait)
+    sys.exit("ERROR: Data.gov CKAN API unreachable at %s. See HANDOFF.md section 'Data.gov'." % CKAN)
+
+
+def csv_resource(pkg):
+    for res in pkg.get("resources", []):
+        fmt = str(res.get("format", "")).strip().lower()
+        url = str(res.get("url", ""))
+        if fmt == "csv" or url.lower().split("?")[0].endswith(".csv"):
+            if url.startswith("http"):
+                return url
+    return None
+
+
+def sample_packages(n):
+    base = {"fq": "res_format:CSV", "rows": 0}
+    total = ckan(base)["count"]
+    print("Data.gov packages with a CSV resource: %d" % total)
+    rng = random.Random(SEED)
+    starts = list(range(0, total, PAGE))
+    rng.shuffle(starts)
+    picked, seen = [], set()
+    for s in starts:
+        if len(picked) >= n:
+            break
+        res = ckan({"fq": "res_format:CSV", "rows": PAGE, "start": s, "sort": "name asc"})
+        pkgs = res["results"]
+        rng.shuffle(pkgs)
+        for pkg in pkgs[: max(1, PAGE // 10)]:  # take a few per page for spread
+            if pkg["id"] in seen:
+                continue
+            url = csv_resource(pkg)
+            if url:
+                seen.add(pkg["id"])
+                picked.append((pkg["id"], url))
+        print("  sampled %d / %d" % (len(picked), n), flush=True)
+    return picked[:n]
+
+
+def count_records(text, limit):
+    import io
+    n = 0
+    try:
+        for rec in csv.reader(io.StringIO(text, newline="")):
+            if rec:
+                n += 1
+                if n >= limit:
+                    break
+    except csv.Error:
+        return -1
+    return n
+
+
+def fetch_one(pkg_id, url, out_dir):
+    try:
+        with requests.get(url, stream=True, timeout=(15, 30), headers=UA, allow_redirects=True) as r:
+            if r.status_code != 200:
+                return pkg_id, url, "http_%d" % r.status_code
+            buf = bytearray()
+            truncated = False
+            for chunk in r.iter_content(1 << 16):
+                buf.extend(chunk)
+                if len(buf) >= DATAGOV_MAX_BYTES:
+                    truncated = True
+                    break
+    except Exception as e:  # noqa: BLE001
+        return pkg_id, url, "download_error:%s" % type(e).__name__
+    data = bytes(buf)
+    if truncated:
+        cut = data.rfind(b"\n")
+        if cut <= 0:
+            return pkg_id, url, "no_newline_in_cap"
+        data = data[: cut + 1]
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return pkg_id, url, "invalid_encoding"
+    head = text.lstrip()[:200].lower()
+    if not head:
+        return pkg_id, url, "empty"
+    if head[0] in "<{[" or head.startswith("%pdf") or "<html" in head:
+        return pkg_id, url, "not_csv"
+    if "\x00" in text:
+        return pkg_id, url, "binary"
+    n = count_records(text, MIN_RECORDS)
+    if n < 0:
+        return pkg_id, url, "csv_parse_error"
+    if n < MIN_RECORDS:
+        return pkg_id, url, "too_few_rows"
+    path = out_dir / (pkg_id + ".csv")
+    path.write_text(text, encoding="utf-8")
+    return pkg_id, url, "ok" + ("_truncated" if truncated else "")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--n", type=int, default=10000, help="datasets to attempt (paper: 10k)")
+    ap.add_argument("--workers", type=int, default=16)
+    args = ap.parse_args()
+
+    d = ds_dir("datagov")
+    raw = d / "raw"
+    raw.mkdir(exist_ok=True)
+    log_path = d / "fetch_log.csv"
+
+    done = {}
+    if log_path.exists():
+        with open(log_path, newline="") as fh:
+            for row in csv.DictReader(fh):
+                done[row["id"]] = row["status"]
+
+    sample_path = d / "sample.csv"
+    if sample_path.exists():
+        with open(sample_path, newline="") as fh:
+            picked = [(r["id"], r["url"]) for r in csv.DictReader(fh)]
+    else:
+        picked = []
+    if len(picked) < args.n:
+        picked = sample_packages(args.n)
+        with open(sample_path, "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["id", "url"])
+            w.writerows(picked)
+    picked = picked[: args.n]
+
+    todo = [(i, u) for i, u in picked if i not in done]
+    print("Downloading %d (already attempted: %d)" % (len(todo), len(picked) - len(todo)))
+    new_log = not log_path.exists()
+    with open(log_path, "a", newline="") as fh:
+        w = csv.writer(fh)
+        if new_log:
+            w.writerow(["id", "url", "status"])
+        with ThreadPoolExecutor(args.workers) as ex:
+            futs = [ex.submit(fetch_one, i, u, raw) for i, u in todo]
+            for k, fut in enumerate(as_completed(futs), 1):
+                pkg_id, url, status = fut.result()
+                done[pkg_id] = status
+                w.writerow([pkg_id, url, status])
+                if k % 100 == 0:
+                    fh.flush()
+                    print("  %d / %d" % (k, len(todo)), flush=True)
+
+    ok = [i for i, _ in picked if done.get(i, "").startswith("ok")]
+    with open(d / "manifest.csv", "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["id", "path"])
+        for i in sorted(ok):
+            w.writerow([i, str(raw / (i + ".csv"))])
+    stats = {}
+    for i, _ in picked:
+        s = done.get(i, "missing").split(":")[0]
+        stats[s] = stats.get(s, 0) + 1
+    print("Fetch status counts:", dict(sorted(stats.items(), key=lambda kv: -kv[1])))
+    print("Usable CSV files: %d (paper had 7943 from 10k)" % len(ok))
+
+
+if __name__ == "__main__":
+    main()
