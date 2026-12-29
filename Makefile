@@ -1,93 +1,49 @@
-# Entry point for the benchmark. `make help` lists the targets.
+# -----------------------------------------------------------------------------------------------------------
+# Makefile for sq-bench
+# -----------------------------------------------------------------------------------------------------------
+# Start with `make check`, then `make quick`. `make help` lists every target.
 #
 # Settings: config/bench.env has the pinned defaults. Override them in .env, or for one command with
 # `make run JOBS=4`, which make passes on through the environment.
-.DEFAULT_GOAL := help
-SHELL := /bin/bash
+# -----------------------------------------------------------------------------------------------------------
 
-# uv creates .venv, with the Python in .python-version and the packages in uv.lock.
-RUN := uv run --no-sync
-BENCH := $(RUN) python -m bench
+include Common.make
 
-# A published run to compare with, and optionally the run to compare (default: the current one).
+# A published run to compare with, and optionally the run to compare (default: the current one)
 BASE ?= results-v0.60.0
 NEW ?=
 
-.PHONY: help
-help: ## Show this help.
-	@awk -F':.*## ' '/^[a-z-]+:.*## /{printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
-
-.PHONY: check
-check: ## Check that everything needed is installed. Changes nothing.
-	@scripts/check.sh
-
-.PHONY: setup
-setup: venv ## Install what `make check` checks for, except uv.
-	@$(BENCH) sq
-
-# Other targets depend on this, so .venv is always up to date. It's quick when there's nothing to do.
-.PHONY: venv
-venv:
-	@scripts/check.sh --uv-only
-	@uv sync --locked --quiet
-
-.PHONY: config
-config: venv ## Show every setting, its value and where it came from.
-	@$(BENCH) config
-
-# ---- Benchmark ---------------------------------------------------------------
-
-.PHONY: quick
+.PHONY: quick ## Run on about 500 files per dataset. Do this before a full run.
 quick: export BENCH_PROFILE := quick
-quick: venv ## Run on about 500 files per dataset. Do this before a full run.
+quick: check
 	@$(BENCH) run
 
-.PHONY: run
-run: venv ## Run the full benchmark. Takes hours and 30 GB. Run it again to resume.
+.PHONY: run ## Run the full benchmark. Takes hours and 30 GB. Run it again to resume.
+run: check
 	@$(BENCH) run
 
-.PHONY: fetch
-fetch: venv ## Only download the data and build the test files.
+.PHONY: fetch ## Only download the data and build the test files
+fetch: check
 	@$(BENCH) fetch
 
-.PHONY: score
-score: venv ## Rebuild the report from detections already made.
+.PHONY: score ## Rebuild the report from detections already made
+score: venv
 	@$(BENCH) score
 
-.PHONY: compare
-compare: venv ## Check whether any answer differs from BASE (default: results-v0.60.0).
+.PHONY: compare ## Check whether any answer differs from BASE (default: results-v0.60.0)
+compare: venv
 	@$(BENCH) compare $(BASE) $(NEW)
 
-.PHONY: snapshot
-snapshot: venv ## Copy the finished run to results-<version>/, ready to commit.
+.PHONY: snapshot ## Copy the finished run to results-<version>/, ready to commit
+snapshot: venv
 	@$(BENCH) snapshot
 
-# ---- Development -------------------------------------------------------------
-
-.PHONY: ci
-ci: lint test selftest ## Run the linter and all the tests, as CI does.
-
-.PHONY: lint
-lint: venv ## Check the Python code.
-	@$(RUN) ruff check
-
-.PHONY: test
-test: venv ## Run the unit tests. No network or sq needed.
-	@$(RUN) python -m unittest discover -s tests
-
-.PHONY: selftest
-selftest: venv ## Run the real tools on tiny files with known answers.
+.PHONY: selftest ## Run the real tools on tiny files with known answers
+selftest: venv
+	@$(LOGGER) log_separator
+	@$(LOGGER) log_info "Testing the real tools"
 	@$(BENCH) selftest
 
-.PHONY: lock
-lock: ## Update uv.lock after editing pyproject.toml.
-	@scripts/check.sh --uv-only
-	@uv lock
-
-.PHONY: clean
-clean: ## Remove .venv and caches. Keeps downloads and results.
-	rm -rf .venv .ruff_cache bench/__pycache__ tests/__pycache__
-
-.PHONY: clean-all
-clean-all: clean ## Also remove bin/, data/ and runs/. You'd have to download everything again.
-	rm -rf bin data runs
+.PHONY: config ## Show every setting, its value and where it came from
+config: venv
+	@$(BENCH) config

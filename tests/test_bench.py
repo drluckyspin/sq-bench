@@ -5,11 +5,13 @@ import gzip
 import hashlib
 import io
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+from bench import __main__ as cli
 from bench import compare, config, fetch_datagov, fetch_sq, make_pairs, run_detect
 
 
@@ -49,12 +51,36 @@ class Settings(TempDirTest):
             with self.subTest(text), self.assertRaises(SystemExit):
                 config.parse_env(self.write("x.env", text), allowed=["JOBS"])
 
-    def test_example_names_are_real(self):
-        """Every setting shown in .env.example exists."""
-        lines = (config.ROOT / ".env.example").read_text().splitlines()
-        shown = "\n".join(ln[2:] for ln in lines if ln.startswith("# ") and "=" in ln.split()[1])
-        path = self.write("x.env", shown)
-        self.assertTrue(config.parse_env(path, allowed=config.parse_env(config.ROOT / "config/bench.env")))
+    def test_example_matches_the_defaults(self):
+        """`make check` copies .env.example to .env, so its values mustn't change what's measured."""
+        defaults = config.parse_env(config.ROOT / "config/bench.env")
+        example = config.parse_env(config.ROOT / ".env.example", allowed=defaults)
+        self.assertEqual(example, {k: defaults[k] for k in example})
+        self.assertNotIn("SQ_VERSION", example)   # a copy would go stale when the pin moves
+
+
+class Lock(TempDirTest):
+    def test_second_run_is_refused_until_the_first_ends(self):
+        with mock.patch.object(cli, "DATA", self.dir):
+            with cli.data_lock():
+                with self.assertRaisesRegex(SystemExit, "another run is using"), cli.data_lock():
+                    pass
+            with cli.data_lock():
+                pass
+
+    def test_lock_outlives_a_killed_parent(self):
+        """A step that's still running keeps the lock."""
+        with mock.patch.object(cli, "DATA", self.dir):
+            with cli.data_lock() as fd:
+                step = subprocess.Popen(["sleep", "60"], pass_fds=(fd,))
+            try:
+                with self.assertRaises(SystemExit), cli.data_lock():
+                    pass
+            finally:
+                step.kill()
+                step.wait()
+            with cli.data_lock():
+                pass
 
 
 class FetchSq(TempDirTest):

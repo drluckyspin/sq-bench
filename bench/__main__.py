@@ -1,5 +1,7 @@
 """The benchmark's command line. The Makefile calls this; see `make help`."""
 import argparse
+import contextlib
+import fcntl
 import gzip
 import os
 import re
@@ -10,7 +12,7 @@ import time
 from pathlib import Path
 
 from . import compare, fetch_sq
-from .config import ALL_DATASETS, ROOT, SETTINGS, choices, repo_path, setting
+from .config import ALL_DATASETS, DATA, ROOT, SETTINGS, choices, repo_path, setting
 from .progress import duration, log
 
 STEPS = {
@@ -43,7 +45,31 @@ def plan(command, datasets):
     return out
 
 
+@contextlib.contextmanager
+def data_lock():
+    """Only one run at a time may use the data directory, because each fetch rewrites the lists in it.
+
+    Yields the lock's file descriptor. Steps inherit it, so that the lock lasts until they've stopped,
+    even if this process is killed.
+    """
+    DATA.mkdir(parents=True, exist_ok=True)
+    with open(DATA / ".lock", "w") as fh:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            sys.exit("ERROR: another run is using %s. Wait for it to finish, or set BENCH_DATA to another "
+                     "directory." % DATA)
+        yield fh.fileno()
+
+
 def run_steps(command, sq_bin, sq_version):
+    if "Fetching" not in STEPS[command]:
+        return run_steps_unlocked(command, sq_bin, sq_version, ())
+    with data_lock() as fd:
+        return run_steps_unlocked(command, sq_bin, sq_version, (fd,))
+
+
+def run_steps_unlocked(command, sq_bin, sq_version, pass_fds):
     datasets = choices("DATASETS", ALL_DATASETS)
     results = run_dir(sq_version)
     results.mkdir(parents=True, exist_ok=True)
@@ -65,7 +91,7 @@ def run_steps(command, sq_bin, sq_version):
             stamp("==> Step %d/%d: %s" % (i, len(steps), title))
             began = time.monotonic()
             p = subprocess.Popen([sys.executable, "-u", "-m", "bench." + module], cwd=ROOT, env=env,
-                                 text=True, errors="replace",
+                                 text=True, errors="replace", pass_fds=pass_fds,
                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             try:
                 for line in p.stdout:
@@ -119,9 +145,8 @@ def snapshot(sq_version):
 def main():
     ap = argparse.ArgumentParser(prog="python -m bench", description=__doc__)
     sub = ap.add_subparsers(dest="command", required=True)
-    for name in (*STEPS, "snapshot", "config"):
+    for name in (*STEPS, "snapshot", "config", "sq"):
         sub.add_parser(name)
-    sub.add_parser("sq").add_argument("--no-download", action="store_true")
     cmp_args = sub.add_parser("compare")
     cmp_args.add_argument("base", type=Path)
     cmp_args.add_argument("new", type=Path, nargs="?", help="default: the current run")
@@ -134,7 +159,7 @@ def main():
     if args.command == "compare" and args.new:
         return compare.main(args.base, args.new)
 
-    sq_bin = fetch_sq.locate(may_download=not getattr(args, "no_download", False))
+    sq_bin = fetch_sq.locate()
     sq_version = fetch_sq.version_of(sq_bin)
     if args.command == "sq":
         print("sq %s (%s)" % (sq_version, os.path.relpath(sq_bin, ROOT)))

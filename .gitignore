@@ -1,7 +1,10 @@
 .env
+.env.bak
+.env.new
 .venv/
 bin/
-data/
+/data/
+/data-*/
 runs/
 results*/*/detections.jsonl
 results-*.part/
