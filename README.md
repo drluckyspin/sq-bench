@@ -20,7 +20,7 @@ to put data on another disk).
 ## Which sq gets tested
 
 `SQ_BIN=/path/to/sq ./run.sh` tests that binary (for example your own dev build). Otherwise it uses
-`sq` on your PATH, and if there isn't one, downloads release v0.59.0 into `./bin`. The version used
+`sq` on your PATH, and if there isn't one, downloads release v0.60.0 into `./bin`. The version used
 is printed at the top of the report.
 
 sq always runs with an empty, private config, so your personal `ingest.header` setting can't
