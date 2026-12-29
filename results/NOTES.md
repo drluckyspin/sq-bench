@@ -78,7 +78,9 @@ names the columns A, B. Without the commas in the numbers it finds `name`, `n`.
 
 ## Two sq v0.59.0 bugs found along the way
 
-Both count in the `Err` column.
+Both count in the `Err` column. Both are now fixed on sq master, by
+[#2502](https://github.com/neilotoole/sq/pull/2502) (hang) and
+[#2298](https://github.com/neilotoole/sq/pull/2298) (blank column name).
 
 1. **Hang** (20 files, all Data.gov, reported as `timeout`). It needs a column name containing a
    newline and a value after the 256-row sample that changes a column's type. The stack dump shows

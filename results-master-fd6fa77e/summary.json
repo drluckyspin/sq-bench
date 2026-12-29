@@ -1,0 +1,106 @@
+{
+  "wiki": {
+    "sq": {
+      "TP": 41663,
+      "FP": 288,
+      "TN": 42184,
+      "FN": 809,
+      "Err": 0,
+      "median_ms": 99.5
+    },
+    "duckdb": {
+      "TP": 42472,
+      "FP": 17370,
+      "TN": 25102,
+      "FN": 0,
+      "Err": 0,
+      "median_ms": 4.3
+    },
+    "python": {
+      "TP": 36192,
+      "FP": 486,
+      "TN": 41986,
+      "FN": 6280,
+      "Err": 0,
+      "median_ms": 1.0
+    }
+  },
+  "wiki_all_string": {
+    "sq": {
+      "TP": 15594,
+      "FP": 186,
+      "TN": 16217,
+      "FN": 809,
+      "Err": 0,
+      "median_ms": 98.8
+    },
+    "duckdb": {
+      "TP": 16403,
+      "FP": 15751,
+      "TN": 652,
+      "FN": 0,
+      "Err": 0,
+      "median_ms": 4.1
+    },
+    "python": {
+      "TP": 13551,
+      "FP": 128,
+      "TN": 16275,
+      "FN": 2852,
+      "Err": 0,
+      "median_ms": 0.9
+    }
+  },
+  "datagov": {
+    "sq": {
+      "TP": 8210,
+      "FP": 66,
+      "TN": 8353,
+      "FN": 186,
+      "Err": 197,
+      "median_ms": 108.2
+    },
+    "duckdb": {
+      "TP": 8444,
+      "FP": 1061,
+      "TN": 7411,
+      "FN": 35,
+      "Err": 61,
+      "median_ms": 14.5
+    },
+    "python": {
+      "TP": 7964,
+      "FP": 337,
+      "TN": 8160,
+      "FN": 534,
+      "Err": 17,
+      "median_ms": 2.5
+    }
+  },
+  "datagov_all_string": {
+    "sq": {
+      "TP": 538,
+      "FP": 31,
+      "TN": 535,
+      "FN": 26,
+      "Err": 24,
+      "median_ms": 91.6
+    },
+    "duckdb": {
+      "TP": 571,
+      "FP": 382,
+      "TN": 190,
+      "FN": 5,
+      "Err": 6,
+      "median_ms": 4.5
+    },
+    "python": {
+      "TP": 393,
+      "FP": 36,
+      "TN": 537,
+      "FN": 180,
+      "Err": 8,
+      "median_ms": 1.4
+    }
+  }
+}

@@ -48,3 +48,11 @@ published numbers are shown in the report for reference.
 ## Useful flags
 
 `--skip-datagov` (Wiki only, fastest full run), `--jobs N`, `--datagov-n N`.
+
+## Results so far
+
+- [`results/`](results/NOTES.md): sq v0.59.0.
+- [`results-master-fd6fa77e/`](results-master-fd6fa77e/NOTES.md): sq master with the new all-text
+  header rule, on the same files.
+
+To score another sq build without overwriting these, set `BENCH_RESULTS` to a new directory.
