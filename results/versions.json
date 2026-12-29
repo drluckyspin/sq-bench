@@ -1,0 +1,7 @@
+{
+  "sq": "sq v0.59.0",
+  "sq_bin": "/agent/repos/tmp-f8dd92cd0e1772e2/bin/sq",
+  "duckdb": "2.0.1",
+  "python": "3.12.3",
+  "platform": "Linux-6.12.120+-x86_64-with-glibc2.39"
+}

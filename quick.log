@@ -1,0 +1,74 @@
+
+[1m==> Checking Python[0m
+
+[1m==> Locating sq[0m
+Downloading https://github.com/neilotoole/sq/releases/download/v0.59.0/sq-0.59.0-linux-amd64.tar.gz
+Using /agent/repos/tmp-f8dd92cd0e1772e2/bin/sq (sq v0.59.0)
+
+[1m==> Selftest[0m
+1. unit checks
+  ok   excel column names
+  ok   multi-line quoted field counted as one record
+  ok   dropping 3 records keeps raw bytes intact
+2. detector checks
+  ok   sq on numeric_header.csv -> True (err=None)
+  ok   duckdb runs on numeric_header.csv -> True
+  ok   python runs on numeric_header.csv -> True 
+  ok   sq on numeric_noheader.csv -> False (err=None)
+  ok   duckdb runs on numeric_noheader.csv -> False
+  ok   python runs on numeric_noheader.csv -> False 
+  ok   sq on multiline.csv -> True (err=None)
+  ok   duckdb runs on multiline.csv -> True
+  ok   python runs on multiline.csv -> True 
+3. end-to-end smoke run
+  ok   python -m bench.make_pairs
+  ok   python -m bench.run_detect
+  ok   python -m bench.score
+  ok   REPORT.md produced
+
+Selftest passed.
+
+[1m==> Fetching Wiki (WikiDBs-10k, ~600 MB download)[0m
+Already downloaded: /agent/repos/tmp-f8dd92cd0e1772e2/data/wiki/wikidbs_10k.zip
+md5 OK
+Found 42472 CSV files
+Sampled 500 (--limit)
+Wrote /agent/repos/tmp-f8dd92cd0e1772e2/data/wiki/manifest.csv
+
+[1m==> Fetching Data.gov sample[0m
+Downloading 11 (already attempted: 589)
+Fetch status counts: {'ok': 388, 'ok_truncated': 127, 'too_few_rows': 35, 'invalid_encoding': 15, 'not_csv': 10, 'http_404': 6, 'download_error': 6, 'http_202': 5, 'http_504': 3, 'http_400': 2, 'http_502': 1, 'http_424': 1, 'http_410': 1}
+Usable CSV files: 515 (paper had 7943 from 10k)
+
+[1m==> Building labelled pairs[0m
+[wiki] files: 500 usable, skipped: none -> 1000 labelled copies
+[datagov] files: 515 usable, skipped: none -> 1030 labelled copies
+
+[1m==> Running detectors (jobs=4)[0m
+[wiki] 1000 copies, 1000 need work, jobs=4
+  [wiki] 1000 / 1000  (40/s, ETA 0.0 min)
+[datagov] 1030 copies, 1030 need work, jobs=4
+  [datagov] 1000 / 1030  (17/s, ETA 0.0 min)
+  [datagov] 1030 / 1030  (10/s, ETA 0.0 min)
+
+[1m==> Scoring[0m
+# CSV header detection: sq vs DuckDB vs Python (replicating QDB'26 Table 1)
+
+
+Wiki (WikiDBs-10k)
+| Method | TP | FP | TN | FN | Err | FP rate | FN rate | Acc (strict) | Median ms |
+|---|---|---|---|---|---|---|---|---|---|
+| sq | 321 | 4 | 496 | 179 | 0 | 0.80% | 35.80% | 81.70% | 91.5 |
+| DuckDB | 500 | 193 | 307 | 0 | 0 | 38.60% | 0.00% | 80.70% | 3.8 |
+| Python Sniffer | 422 | 6 | 494 | 78 | 0 | 1.20% | 15.60% | 91.60% | 1.0 |
+
+Data.gov
+| Method | TP | FP | TN | FN | Err | FP rate | FN rate | Acc (strict) | Median ms |
+|---|---|---|---|---|---|---|---|---|---|
+| sq | 440 | 2 | 509 | 70 | 9 | 0.39% | 13.73% | 92.14% | 103.8 |
+| DuckDB | 511 | 63 | 450 | 1 | 5 | 12.28% | 0.20% | 93.30% | 16.4 |
+| Python Sniffer | 493 | 26 | 489 | 22 | 0 | 5.05% | 4.27% | 95.34% | 2.4 |
+
+Full report: /agent/repos/tmp-f8dd92cd0e1772e2/results/REPORT.md
+
+[1m==> Done. Open results/REPORT.md[0m

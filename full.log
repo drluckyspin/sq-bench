@@ -1,0 +1,329 @@
+nohup: ignoring input
+
+[1m==> Checking Python[0m
+
+[1m==> Locating sq[0m
+Downloading https://github.com/neilotoole/sq/releases/download/v0.59.0/sq-0.59.0-linux-amd64.tar.gz
+Using /agent/repos/tmp-f8dd92cd0e1772e2/bin/sq (sq v0.59.0)
+
+[1m==> Selftest[0m
+1. unit checks
+  ok   excel column names
+  ok   multi-line quoted field counted as one record
+  ok   dropping 3 records keeps raw bytes intact
+2. detector checks
+  ok   sq on numeric_header.csv -> True (err=None)
+  ok   duckdb runs on numeric_header.csv -> True
+  ok   python runs on numeric_header.csv -> True 
+  ok   sq on numeric_noheader.csv -> False (err=None)
+  ok   duckdb runs on numeric_noheader.csv -> False
+  ok   python runs on numeric_noheader.csv -> False 
+  ok   sq on multiline.csv -> True (err=None)
+  ok   duckdb runs on multiline.csv -> True
+  ok   python runs on multiline.csv -> True 
+3. end-to-end smoke run
+  ok   python -m bench.make_pairs
+  ok   python -m bench.run_detect
+  ok   python -m bench.score
+  ok   REPORT.md produced
+
+Selftest passed.
+
+[1m==> Fetching Wiki (WikiDBs-10k, ~600 MB download)[0m
+Already downloaded: /agent/repos/tmp-f8dd92cd0e1772e2/data/wiki/wikidbs_10k.zip
+md5 OK
+Found 42472 CSV files
+Wrote /agent/repos/tmp-f8dd92cd0e1772e2/data/wiki/manifest.csv
+
+[1m==> Fetching Data.gov sample[0m
+Downloading 9318 (already attempted: 682)
+  100 / 9318
+  200 / 9318
+  300 / 9318
+  400 / 9318
+  500 / 9318
+  600 / 9318
+  700 / 9318
+  800 / 9318
+  900 / 9318
+  1000 / 9318
+  1100 / 9318
+  1200 / 9318
+  1300 / 9318
+  1400 / 9318
+  1500 / 9318
+  1600 / 9318
+  1700 / 9318
+  1800 / 9318
+  1900 / 9318
+  2000 / 9318
+  2100 / 9318
+  2200 / 9318
+  2300 / 9318
+  2400 / 9318
+  2500 / 9318
+  2600 / 9318
+  2700 / 9318
+  2800 / 9318
+  2900 / 9318
+  3000 / 9318
+  3100 / 9318
+  3200 / 9318
+  3300 / 9318
+  3400 / 9318
+  3500 / 9318
+  3600 / 9318
+  3700 / 9318
+  3800 / 9318
+  3900 / 9318
+  4000 / 9318
+  4100 / 9318
+  4200 / 9318
+  4300 / 9318
+  4400 / 9318
+  4500 / 9318
+  4600 / 9318
+  4700 / 9318
+  4800 / 9318
+  4900 / 9318
+  5000 / 9318
+  5100 / 9318
+  5200 / 9318
+  5300 / 9318
+  5400 / 9318
+  5500 / 9318
+  5600 / 9318
+  5700 / 9318
+  5800 / 9318
+  5900 / 9318
+  6000 / 9318
+  6100 / 9318
+  6200 / 9318
+  6300 / 9318
+  6400 / 9318
+  6500 / 9318
+  6600 / 9318
+  6700 / 9318
+  6800 / 9318
+  6900 / 9318
+  7000 / 9318
+  7100 / 9318
+  7200 / 9318
+  7300 / 9318
+  7400 / 9318
+  7500 / 9318
+  7600 / 9318
+  7700 / 9318
+  7800 / 9318
+  7900 / 9318
+  8000 / 9318
+  8100 / 9318
+  8200 / 9318
+  8300 / 9318
+  8400 / 9318
+  8500 / 9318
+  8600 / 9318
+  8700 / 9318
+  8800 / 9318
+  8900 / 9318
+  9000 / 9318
+  9100 / 9318
+  9200 / 9318
+  9300 / 9318
+Fetch status counts: {'ok': 6497, 'ok_truncated': 1994, 'too_few_rows': 489, 'invalid_encoding': 411, 'not_csv': 172, 'download_error': 72, 'http_202': 71, 'http_400': 68, 'http_504': 59, 'http_404': 52, 'http_500': 23, 'http_410': 22, 'http_503': 19, 'ok_truncated_midrecord': 15, 'http_403': 15, 'http_502': 13, 'http_424': 4, 'no_newline_in_cap': 2, 'empty': 2}
+Usable CSV files: 8506 (paper had 7943 from 10k)
+
+[1m==> Building labelled pairs[0m
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/agent/repos/tmp-f8dd92cd0e1772e2/bench/make_pairs.py", line 110, in <module>
+    main()
+  File "/agent/repos/tmp-f8dd92cd0e1772e2/bench/make_pairs.py", line 106, in main
+    process(ds)
+  File "/agent/repos/tmp-f8dd92cd0e1772e2/bench/make_pairs.py", line 84, in process
+    with open(nh_path, "w", encoding="utf-8", newline="") as fo:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 36] File name too long: '/agent/repos/tmp-f8dd92cd0e1772e2/data/wiki/pairs/wikidbs_10k__databases__7th-international-aerosol-conference-also-iac-september-10-15-2006-st-paul-minnessota-usa-abstract-book__tables__7th-international-aerosol-conference-also-iac-september-10-15-2006-st-paul-minnessota-usa-abstract-book.csv.noheader.csv'
+
+##### run stopped above (NOTES.md fix 5); resumed below #####
+nohup: ignoring input
+
+[1m==> Checking Python[0m
+
+[1m==> Locating sq[0m
+Downloading https://github.com/neilotoole/sq/releases/download/v0.59.0/sq-0.59.0-linux-amd64.tar.gz
+Using /agent/repos/tmp-f8dd92cd0e1772e2/bin/sq (sq v0.59.0)
+
+[1m==> Selftest[0m
+1. unit checks
+  ok   excel column names
+  ok   multi-line quoted field counted as one record
+  ok   dropping 3 records keeps raw bytes intact
+2. detector checks
+  ok   sq on numeric_header.csv -> True (err=None)
+  ok   duckdb runs on numeric_header.csv -> True
+  ok   python runs on numeric_header.csv -> True 
+  ok   sq on numeric_noheader.csv -> False (err=None)
+  ok   duckdb runs on numeric_noheader.csv -> False
+  ok   python runs on numeric_noheader.csv -> False 
+  ok   sq on multiline.csv -> True (err=None)
+  ok   duckdb runs on multiline.csv -> True
+  ok   python runs on multiline.csv -> True 
+3. end-to-end smoke run
+  ok   python -m bench.make_pairs
+  ok   python -m bench.run_detect
+  ok   python -m bench.score
+  ok   REPORT.md produced
+
+Selftest passed.
+
+[1m==> Fetching Wiki (WikiDBs-10k, ~600 MB download)[0m
+Already downloaded: /agent/repos/tmp-f8dd92cd0e1772e2/data/wiki/wikidbs_10k.zip
+md5 OK
+Found 42472 CSV files
+Wrote /agent/repos/tmp-f8dd92cd0e1772e2/data/wiki/manifest.csv
+
+[1m==> Fetching Data.gov sample[0m
+Downloading 0 (already attempted: 10000)
+Fetch status counts: {'ok': 6497, 'ok_truncated': 1994, 'too_few_rows': 489, 'invalid_encoding': 411, 'not_csv': 172, 'download_error': 72, 'http_202': 71, 'http_400': 68, 'http_504': 59, 'http_404': 52, 'http_500': 23, 'http_410': 22, 'http_503': 19, 'ok_truncated_midrecord': 15, 'http_403': 15, 'http_502': 13, 'http_424': 4, 'no_newline_in_cap': 2, 'empty': 2}
+Usable CSV files: 8506 (paper had 7943 from 10k)
+
+[1m==> Building labelled pairs[0m
+  [wiki] 5000 / 42472
+  [wiki] 10000 / 42472
+  [wiki] 15000 / 42472
+  [wiki] 20000 / 42472
+  [wiki] 25000 / 42472
+  [wiki] 30000 / 42472
+  [wiki] 35000 / 42472
+  [wiki] 40000 / 42472
+[wiki] files: 42472 usable, skipped: none -> 84944 labelled copies
+  [datagov] 5000 / 8506
+[datagov] files: 8506 usable, skipped: none -> 17012 labelled copies
+
+[1m==> Running detectors (jobs=4)[0m
+[wiki] 84944 copies, 83944 need work, jobs=4
+  [wiki] 1000 / 83944  (40/s, ETA 34.2 min)
+  [wiki] 2000 / 83944  (40/s, ETA 33.8 min)
+  [wiki] 3000 / 83944  (40/s, ETA 33.7 min)
+  [wiki] 4000 / 83944  (40/s, ETA 33.5 min)
+  [wiki] 5000 / 83944  (40/s, ETA 33.1 min)
+  [wiki] 6000 / 83944  (40/s, ETA 32.7 min)
+  [wiki] 7000 / 83944  (40/s, ETA 32.3 min)
+  [wiki] 8000 / 83944  (40/s, ETA 31.9 min)
+  [wiki] 9000 / 83944  (40/s, ETA 31.5 min)
+  [wiki] 10000 / 83944  (40/s, ETA 31.1 min)
+  [wiki] 11000 / 83944  (40/s, ETA 30.7 min)
+  [wiki] 12000 / 83944  (40/s, ETA 30.2 min)
+  [wiki] 13000 / 83944  (40/s, ETA 29.8 min)
+  [wiki] 14000 / 83944  (40/s, ETA 29.3 min)
+  [wiki] 15000 / 83944  (40/s, ETA 28.9 min)
+  [wiki] 16000 / 83944  (40/s, ETA 28.4 min)
+  [wiki] 17000 / 83944  (40/s, ETA 28.0 min)
+  [wiki] 18000 / 83944  (40/s, ETA 27.5 min)
+  [wiki] 19000 / 83944  (40/s, ETA 27.1 min)
+  [wiki] 20000 / 83944  (40/s, ETA 26.7 min)
+  [wiki] 21000 / 83944  (40/s, ETA 26.3 min)
+  [wiki] 22000 / 83944  (40/s, ETA 25.9 min)
+  [wiki] 23000 / 83944  (40/s, ETA 25.5 min)
+  [wiki] 24000 / 83944  (40/s, ETA 25.1 min)
+  [wiki] 25000 / 83944  (40/s, ETA 24.6 min)
+  [wiki] 26000 / 83944  (40/s, ETA 24.2 min)
+  [wiki] 27000 / 83944  (40/s, ETA 23.8 min)
+  [wiki] 28000 / 83944  (40/s, ETA 23.3 min)
+  [wiki] 29000 / 83944  (40/s, ETA 22.9 min)
+  [wiki] 30000 / 83944  (40/s, ETA 22.5 min)
+  [wiki] 31000 / 83944  (40/s, ETA 22.1 min)
+  [wiki] 32000 / 83944  (40/s, ETA 21.7 min)
+  [wiki] 33000 / 83944  (40/s, ETA 21.3 min)
+  [wiki] 34000 / 83944  (40/s, ETA 20.9 min)
+  [wiki] 35000 / 83944  (40/s, ETA 20.4 min)
+  [wiki] 36000 / 83944  (40/s, ETA 20.0 min)
+  [wiki] 37000 / 83944  (40/s, ETA 19.6 min)
+  [wiki] 38000 / 83944  (40/s, ETA 19.2 min)
+  [wiki] 39000 / 83944  (40/s, ETA 18.8 min)
+  [wiki] 40000 / 83944  (40/s, ETA 18.4 min)
+  [wiki] 41000 / 83944  (18/s, ETA 39.8 min)
+  [wiki] 42000 / 83944  (18/s, ETA 38.4 min)
+  [wiki] 43000 / 83944  (18/s, ETA 37.0 min)
+  [wiki] 44000 / 83944  (19/s, ETA 35.7 min)
+  [wiki] 45000 / 83944  (19/s, ETA 34.4 min)
+  [wiki] 46000 / 83944  (19/s, ETA 33.1 min)
+  [wiki] 47000 / 83944  (19/s, ETA 31.9 min)
+  [wiki] 48000 / 83944  (20/s, ETA 30.7 min)
+  [wiki] 49000 / 83944  (20/s, ETA 29.5 min)
+  [wiki] 50000 / 83944  (20/s, ETA 28.4 min)
+  [wiki] 51000 / 83944  (20/s, ETA 27.3 min)
+  [wiki] 52000 / 83944  (20/s, ETA 26.2 min)
+  [wiki] 53000 / 83944  (21/s, ETA 25.1 min)
+  [wiki] 54000 / 83944  (21/s, ETA 24.1 min)
+  [wiki] 55000 / 83944  (21/s, ETA 23.1 min)
+  [wiki] 56000 / 83944  (21/s, ETA 22.1 min)
+  [wiki] 57000 / 83944  (21/s, ETA 21.1 min)
+  [wiki] 58000 / 83944  (21/s, ETA 20.1 min)
+  [wiki] 59000 / 83944  (22/s, ETA 19.2 min)
+  [wiki] 60000 / 83944  (22/s, ETA 18.3 min)
+  [wiki] 61000 / 83944  (22/s, ETA 17.4 min)
+  [wiki] 62000 / 83944  (22/s, ETA 16.5 min)
+  [wiki] 63000 / 83944  (22/s, ETA 15.7 min)
+  [wiki] 64000 / 83944  (22/s, ETA 14.8 min)
+  [wiki] 65000 / 83944  (23/s, ETA 14.0 min)
+  [wiki] 66000 / 83944  (23/s, ETA 13.1 min)
+  [wiki] 67000 / 83944  (23/s, ETA 12.3 min)
+  [wiki] 68000 / 83944  (23/s, ETA 11.5 min)
+  [wiki] 69000 / 83944  (23/s, ETA 10.7 min)
+  [wiki] 70000 / 83944  (23/s, ETA 10.0 min)
+  [wiki] 71000 / 83944  (23/s, ETA 9.2 min)
+  [wiki] 72000 / 83944  (24/s, ETA 8.4 min)
+  [wiki] 73000 / 83944  (24/s, ETA 7.7 min)
+  [wiki] 74000 / 83944  (24/s, ETA 6.9 min)
+  [wiki] 75000 / 83944  (24/s, ETA 6.2 min)
+  [wiki] 76000 / 83944  (24/s, ETA 5.5 min)
+  [wiki] 77000 / 83944  (24/s, ETA 4.8 min)
+  [wiki] 78000 / 83944  (24/s, ETA 4.1 min)
+  [wiki] 79000 / 83944  (25/s, ETA 3.4 min)
+  [wiki] 80000 / 83944  (25/s, ETA 2.7 min)
+  [wiki] 81000 / 83944  (25/s, ETA 2.0 min)
+  [wiki] 82000 / 83944  (25/s, ETA 1.3 min)
+  [wiki] 83000 / 83944  (25/s, ETA 0.6 min)
+  [wiki] 83944 / 83944  (25/s, ETA 0.0 min)
+[datagov] 17012 copies, 15984 need work, jobs=4
+  [datagov] 1000 / 15984  (19/s, ETA 13.0 min)
+  [datagov] 2000 / 15984  (19/s, ETA 12.0 min)
+  [datagov] 3000 / 15984  (18/s, ETA 11.8 min)
+  [datagov] 4000 / 15984  (18/s, ETA 11.1 min)
+  [datagov] 5000 / 15984  (18/s, ETA 10.4 min)
+  [datagov] 6000 / 15984  (18/s, ETA 9.5 min)
+  [datagov] 7000 / 15984  (18/s, ETA 8.4 min)
+  [datagov] 8000 / 15984  (18/s, ETA 7.5 min)
+  [datagov] 9000 / 15984  (18/s, ETA 6.6 min)
+  [datagov] 10000 / 15984  (17/s, ETA 5.7 min)
+  [datagov] 11000 / 15984  (17/s, ETA 4.9 min)
+  [datagov] 12000 / 15984  (17/s, ETA 3.9 min)
+  [datagov] 13000 / 15984  (17/s, ETA 2.9 min)
+  [datagov] 14000 / 15984  (17/s, ETA 1.9 min)
+  [datagov] 15000 / 15984  (17/s, ETA 1.0 min)
+  [datagov] 15984 / 15984  (15/s, ETA 0.0 min)
+
+[1m==> Scoring[0m
+# CSV header detection: sq vs DuckDB vs Python (replicating QDB'26 Table 1)
+
+
+Wiki (WikiDBs-10k)
+| Method | TP | FP | TN | FN | Err | FP rate | FN rate | Acc (strict) | Median ms |
+|---|---|---|---|---|---|---|---|---|---|
+| sq | 25899 | 81 | 42374 | 16573 | 17 | 0.19% | 39.02% | 80.37% | 92.4 |
+| DuckDB | 42472 | 17370 | 25102 | 0 | 0 | 40.90% | 0.00% | 79.55% | 4.3 |
+| Python Sniffer | 36192 | 486 | 41986 | 6280 | 0 | 1.14% | 14.79% | 92.03% | 1.0 |
+
+Data.gov
+| Method | TP | FP | TN | FN | Err | FP rate | FN rate | Acc (strict) | Median ms |
+|---|---|---|---|---|---|---|---|---|---|
+| sq | 7203 | 31 | 8386 | 1188 | 204 | 0.37% | 14.16% | 91.64% | 104.3 |
+| DuckDB | 8444 | 1061 | 7411 | 35 | 61 | 12.52% | 0.41% | 93.20% | 14.5 |
+| Python Sniffer | 7964 | 337 | 8160 | 534 | 17 | 3.97% | 6.28% | 94.78% | 2.5 |
+
+Full report: /agent/repos/tmp-f8dd92cd0e1772e2/results/REPORT.md
+
+[1m==> Done. Open results/REPORT.md[0m
