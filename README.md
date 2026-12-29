@@ -77,7 +77,8 @@ leaves out the ones that changed. `DATAGOV_SAMPLE=fresh` draws a new sample inst
 
 Each run records its versions and settings in `versions.json`; after a resume, those are the settings of
 the last part. Resuming with a different `sq`, DuckDB, Python, `SQ_TIMEOUT` or `DATAGOV_SAMPLE` is
-refused, because it would mix their answers. Timings depend on the machine and
+refused, because it would mix their answers. So is a lower `WIKI_LIMIT` or `DATAGOV_N`, which would drop
+files from the report. Timings depend on the machine and
 aren't repeatable.
 
 ## Published results

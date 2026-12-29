@@ -51,6 +51,7 @@ def main(base, new):
     print("Base: %s\nNew:  %s" % (base, new))
     skip = drifted(base) | drifted(new)
     compared = changed = 0
+    left_out = set()
     for ds in ALL_DATASETS:
         a, b = load(base, ds), load(new, ds)
         missing = {k[2] for k in b} - {k[2] for k in a}
@@ -60,6 +61,8 @@ def main(base, new):
             for method in sorted(missing):
                 print("%-8s %-7s not in %s, %s" % (ds, method, base, "so compared with %s" % ORIGINAL.name
                       if any(k[2] == method for k in original) else "so not compared"))
+        if ds == "datagov":
+            left_out = {k[0] for k in a.keys() & b.keys()} & skip
         for method in ALL_METHODS:
             common = sorted(k for k in a.keys() & b.keys()
                             if k[2] == method and not (ds == "datagov" and k[0] in skip))
@@ -73,8 +76,8 @@ def main(base, new):
                 print("    %s (%s): %s -> %s" % (k[0], k[1], a[k], b[k]))
             if len(diff) > SHOW:
                 print("    ... and %d more" % (len(diff) - SHOW))
-    if skip:
-        print("Left out %d Data.gov files that changed upstream." % len(skip))
+    if left_out:
+        print("Left out %d Data.gov files that changed upstream." % len(left_out))
     if not compared:
         print("Nothing to compare: the two runs have no files and tools in common.")
         return 1

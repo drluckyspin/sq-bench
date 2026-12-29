@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
+from pathlib import Path
 
 import requests
 
@@ -52,11 +54,13 @@ def download(version):
     if got != want:
         sys.exit("ERROR: %s has sha256 %s, but the release says %s" % (asset, got, want))
     dest.parent.mkdir(exist_ok=True)
-    part = dest.with_name(dest.name + ".part")
-    with tarfile.open(fileobj=io.BytesIO(blob)) as tar, open(part, "wb") as fh:
-        shutil.copyfileobj(tar.extractfile("sq"), fh)
-    part.chmod(0o755)
-    part.rename(dest)
+    # In a directory of its own, because another run may be downloading it too.
+    with tempfile.TemporaryDirectory(dir=dest.parent, prefix=dest.name + ".") as tmp:
+        part = Path(tmp) / "sq"
+        with tarfile.open(fileobj=io.BytesIO(blob)) as tar, open(part, "wb") as fh:
+            shutil.copyfileobj(tar.extractfile("sq"), fh)
+        part.chmod(0o755)
+        part.replace(dest)
     log("Checksum OK: %s" % dest)
     return dest
 

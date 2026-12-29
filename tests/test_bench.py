@@ -146,6 +146,20 @@ class Resume(TempDirTest):
     def test_more_tools_are_fine(self):
         self.check(dict(self.NOW, settings=dict(self.NOW["settings"], METHODS="duckdb")))
 
+    def test_fewer_files(self):
+        """0 means all of them, so it's the highest."""
+        for before, now, ok in (("0", "500", False), ("600", "500", False), ("500", "0", True),
+                                ("500", "500", True)):
+            with self.subTest(before=before, now=now), tempfile.TemporaryDirectory() as tmp:
+                (Path(tmp) / "wiki").mkdir()
+                (Path(tmp) / "wiki" / "detections.jsonl").touch()
+                runs = [dict(self.NOW, settings=dict(self.NOW["settings"], WIKI_LIMIT=v))
+                        for v in (before, now)]
+                (Path(tmp) / "versions.json").write_text(json.dumps(runs[0]))
+                refused = self.assertRaisesRegex(SystemExit, "WIKI_LIMIT=" + before)
+                with contextlib.nullcontext() if ok else refused:
+                    run_detect.check_same_tools(Path(tmp), runs[1])
+
     def test_unknown_tools(self):
         with self.assertRaisesRegex(SystemExit, "not recorded"):
             self.check(None)
@@ -186,7 +200,8 @@ class Compare(TempDirTest):
 
     def test_changed_file_is_left_out(self):
         rc, out = self.compare(self.results("base", {"a": 1, "b": 1}),
-                               self.results("new", {"a": 1, "b": 0}, {"a": "ok", "b": "ok_changed"}))
+                               self.results("new", {"a": 1, "b": 0},
+                                            {"a": "ok", "b": "ok_changed", "not in base": "ok_changed"}))
         self.assertEqual(rc, 0)
         self.assertIn("Left out 1", out)
 

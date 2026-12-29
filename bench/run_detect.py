@@ -7,6 +7,7 @@ check_same_tools().
 import csv
 import hashlib
 import json
+import math
 import os
 import platform
 import shutil
@@ -81,7 +82,13 @@ def check_same_tools(results, now):
         return
     path = results / "versions.json"
     before = json.loads(path.read_text()) if path.exists() else {}
-    # These settings change answers too. The others only add files or tools, which is fine.
+    # A shorter list of files would replace the longer one, and drop files from the report. 0 is all.
+    for k in ("WIKI_LIMIT", "DATAGOV_N"):
+        old, new = (v.get("settings", {}).get(k, "") for v in (before, now))
+        if old.isdigit() and new.isdigit() and (int(new) or math.inf) < (int(old) or math.inf):
+            sys.exit("ERROR: %s was made with %s=%s, so it can't be resumed with %s. Set BENCH_RESULTS to a "
+                     "new directory." % (results, k, old, new))
+    # These settings change answers too. The others only add files or tools.
     before, now = ({**v, **{k: v.get("settings", {}).get(k) for k in ANSWER_SETTINGS}} for v in (before, now))
     diff = ["%s was %s, now %s" % (k, before.get(k, "not recorded"), now[k])
             for k in ("sq", "sq_sha256", "duckdb", "python", *ANSWER_SETTINGS) if before.get(k) != now[k]]
