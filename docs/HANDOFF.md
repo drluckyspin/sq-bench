@@ -1,3 +1,7 @@
+> [!NOTE]
+> This is the original brief, kept for the record. The instructions are out of date: `run.sh` is now
+> the Makefile. See the [README](../README.md).
+
 # HANDOFF: run the sq CSV header-detection benchmark
 
 You are a coding agent with shell and filesystem access on Todd's machine. Todd does not have time

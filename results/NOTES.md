@@ -7,8 +7,7 @@ hand-picked, and none were dropped because a tool failed on them.
 
 - Ran on a 4-core Linux cloud VM (amd64), **not on Todd's machine**. There was no local sq dev
   build to find there, so only release v0.59.0 was tested. For a dev build:
-  `SQ_BIN=/path/to/sq ./run.sh`, after moving `results/*/detections.jsonl` aside (resume does not
-  notice that the sq version changed).
+  `make run SQ_BIN=/path/to/sq`.
 - `python3-venv` had to be installed from apt first.
 
 ## Fixes to the harness
@@ -29,8 +28,9 @@ hand-picked, and none were dropped because a tool failed on them.
 5. **Long filenames (`make_pairs.py`).** Some Wiki ids exceed the 255-byte filename limit and
    crashed the run. Only those copies get a shortened, hashed filename.
 
-`quick.log` was produced after fixes 1-3 and before 4-5. `full.log` holds two parts: the first
-stopped on fix 5, the second resumed and finished.
+The logs are in [`logs/`](logs). `quick.log` was produced after fixes 1-3 and before 4-5. `full.log`
+holds two parts: the first stopped on fix 5, the second resumed and finished. Both predate the
+Makefile, which replaced `run.sh`. The raw answers are in `*/detections.jsonl.gz`.
 
 ## Deviations from the paper
 
