@@ -12,6 +12,7 @@ the slice where the paper says type-based sniffers struggle.
 """
 import argparse
 import csv
+import hashlib
 import io
 import sys
 
@@ -80,7 +81,10 @@ def process(dataset):
             continue
         cut = ends[ROWS_REMOVED_FOR_NO_HEADER - 1]
         stripped = "".join(lines[cut:])
-        nh_path = out / (e["id"] + ".noheader.csv")
+        name = e["id"] + ".noheader.csv"
+        if len(name.encode()) > 255:   # filesystem limit; the id in pairs.csv stays unchanged
+            name = e["id"][:150] + "-" + hashlib.sha1(e["id"].encode()).hexdigest() + ".noheader.csv"
+        nh_path = out / name
         with open(nh_path, "w", encoding="utf-8", newline="") as fo:
             fo.write(stripped)
         feats = dict(all_string=int(all_string(recs[1:21])), n_cols=len(recs[0]),
