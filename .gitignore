@@ -1,5 +1,5 @@
 .env
-.env.bak
+.env.bak*
 .env.new
 .venv/
 bin/

@@ -30,7 +30,7 @@ To follow one from another terminal, use `tail -f runs/*/run.log`.
 
 [`config/bench.env`](config/bench.env) lists every setting with its default. To change one, set it
 on the command line, or in `.env`. `make check-env` creates `.env` from [`.env.example`](.env.example),
-and adds any settings that yours is missing:
+or adds the settings that yours is missing and keeps the old file as `.env.bak.<time>`:
 
 ```bash
 make run DATASETS=wiki JOBS=4             # one command

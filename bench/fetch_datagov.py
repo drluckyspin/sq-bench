@@ -17,7 +17,8 @@ Downloads are capped at DATAGOV_MAX_BYTES and trimmed to the last newline (heade
 only needs the head of the file; DuckDB samples 20,480 rows by default).
 
 Resumable: re-running skips packages already attempted (see fetch_log.csv), except those that failed
-in a way that may pass, and pinned files that aren't the pinned bytes on disk.
+in a way that may pass, and pinned files logged as usable that aren't the pinned bytes on disk. Files
+already logged as changed (*_changed) are kept, and not downloaded again.
 """
 import codecs
 import csv

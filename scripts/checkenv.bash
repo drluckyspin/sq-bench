@@ -15,10 +15,12 @@
 #  The script also supports a --merge option that allows you to merge
 #  existing .env files with .env.example files.
 #
-#  When using --merge, the script will create a new file (e.g., .env.new) with the following:
+#  When using --merge, the script replaces .env, but only if a variable is missing or empty. The old file is
+#  kept as .env.bak.<time>. The new one has the following:
 #  - Existing values in your .env file will be preserved
 #  - Missing variables will be filled with values from .env.example
 #  - Empty variables in your .env will be filled with values from .env.example
+#  - Settings that are only in your .env are kept, but its comments aren't
 #  - Comments and formatting from .env.example are preserved
 #
 #  Note: when using --merge, no user interaction is required. Useful for CI/CD pipelines.
@@ -33,14 +35,14 @@
 # Options:
 #   -h, --help      Show this help message and exit
 #   -v, --verbose   Enable verbose output
-#   --merge         Automatically create a .env.new file by merging existing .env with missing variables from .env.example
+#   --merge         Fill in missing and empty variables from .env.example, without asking. Backs up .env first.
 #
 # Examples:
 #   ./checkenv.bash                                    # Check only .env
 #   ./checkenv.bash .env.test                          # Check only .env.test
 #   ./checkenv.bash .env apps/frontend/.env            # Check both files in order
-#   ./checkenv.bash --merge                            # Merge .env with .env.example, output to .env.new
-#   ./checkenv.bash --merge .env                       # Merge .env with .env.example, output to .env.new
+#   ./checkenv.bash --merge                            # Fill in .env from .env.example
+#   ./checkenv.bash --merge .env                       # Fill in .env from .env.example
 #   ./checkenv.bash --verbose .env.test                # Verbose output while checking .env.test
 # -----------------------------------------------------------------------------------------------------------
 
@@ -70,14 +72,14 @@ show_help() {
     log "${BLUE}Options${RESET}:"
     log "  -h, --help      ${DIM}Show this help message and exit${RESET}"
     log "  -v, --verbose   ${DIM}Enable verbose output${RESET}"
-    log "  --merge         ${DIM}Automatically create a .env.new file by merging existing .env with missing variables from .env.example${RESET}"
+    log "  --merge         ${DIM}Fill in missing and empty variables from .env.example, without asking. Backs up .env first.${RESET}"
     log ""
     log "${BLUE}Examples${RESET}:"
     log_dim "  $0                                    # Check only .env"
     log_dim "  $0 .env.test                          # Check only .env.test"
     log_dim "  $0 .env apps/frontend/.env            # Check both files in order"
-    log_dim "  $0 --merge                            # Merge .env with .env.example, output to .env.new"
-    log_dim "  $0 --merge .env                       # Merge .env with .env.example, output to .env.new"
+    log_dim "  $0 --merge                            # Fill in .env from .env.example"
+    log_dim "  $0 --merge .env                       # Fill in .env from .env.example"
     log_dim "  $0 --verbose .env.test                # Verbose output while checking .env.test"
     log ""
     log "${BLUE}What this script does${RESET}:"
@@ -176,7 +178,7 @@ process_env_files() {
         if [ "$MERGE_MODE" = true ]; then
             # Merge mode: sync keys from .env.example, then validate (no prompts).
             # check_env_file creates a missing file, so there's nothing to merge then.
-            if [ -f "$env_file" ]; then
+            if [ -f "$env_file" ] && needs_merge "$env_file"; then
                 merge_env_files "$env_file"
             fi
             check_env_file "$env_file" || exit 1
@@ -218,6 +220,19 @@ get_var_value() {
   local var="$2"
   # Find the first line that starts with VAR=, ignore comments and blank lines, and extract everything after the first =
   grep -E "^${var}=" "$file" 2>/dev/null | head -n 1 | cut -d '=' -f 2-
+}
+
+# Function to check if any variable in the example file is missing or empty in the env file
+needs_merge() {
+  local env_file="$1"
+  local line
+
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] && [ -z "$(get_var_value "$env_file" "${line%%=*}")" ]; then
+      return 0
+    fi
+  done <"$(get_example_file "$env_file")"
+  return 1
 }
 
 # Function to get the example file name based on the env file name
@@ -532,39 +547,47 @@ merge_env_files() {
     fi
   done <"$example_file"
 
-  # Keep settings that are only in $env_file, such as DATASETS=wiki, which .env.example invites
+  # Keep settings that are only in $env_file, such as DATASETS=wiki, which .env.example invites. Also keep
+  # lines this script can't read but bench/config.py can, such as "JOBS = 4". The last value of a name counts.
   while IFS= read -r line || [ -n "$line" ]; do
-    if [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] && ! grep -q "^${line%%=*}=" "$example_file"; then
-      echo "$line" >> "$output_file"
+    if [[ "$line" =~ ^[[:space:]]*(#|$) ]]; then
+      continue
+    elif [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] && grep -q "^${line%%=*}=" "$example_file"; then
+      continue
     fi
+    echo "$line" >> "$output_file"
   done < "$env_file"
 
   log "${GREEN}✓${RESET} Smart merge completed. New file created ${DIM}$output_file"
 
+  # The time keeps a second merge from overwriting the first backup
+  local backup_file
+  backup_file="${env_file}.bak.$(date +%Y%m%d%H%M%S)"
+
   # If in merge mode, automatically replace the original file
   if [ "$MERGE_MODE" = true ]; then
-    log_verbose "Creating backup of ${DIM}$env_file as ${DIM}${env_file}.bak..."
-    cp "$env_file" "${env_file}.bak"
+    log_verbose "Creating backup of ${DIM}$env_file as ${DIM}${backup_file}..."
+    cp "$env_file" "$backup_file" || exit 1
     log_verbose "Replacing ${DIM}$env_file${RESET} with merged version..."
     cp "$output_file" "$env_file"
     rm -f "$output_file"
     log_dim " ${GREEN}✓${RESET} Successfully replaced $env_file with merged version."
-    log_verbose " Backup saved as ${DIM}${env_file}.bak${RESET}"
+    log_verbose " Backup saved as ${DIM}${backup_file}${RESET}"
   else
     # Ask user if they want to replace the original file
     log
     log_info "Would you like to replace ${DIM}$env_file${RESET}${BLUE} with the merged version?"
-    log_info "This will create a backup of your current ${DIM}$env_file${RESET}${BLUE} as ${DIM}${env_file}.bak${RESET}"
+    log_info "This will create a backup of your current ${DIM}$env_file${RESET}${BLUE} as ${DIM}${backup_file}${RESET}"
     read -p "Replace $env_file with merged version? (y/N): " -n 1 -r
     echo
     if [[ $REPLY =~ ^[Yy]$ ]]; then
-      log_verbose "Creating backup of ${DIM}$env_file${RESET}${BLUE} as ${DIM}${env_file}.bak${RESET}..."
-      cp "$env_file" "${env_file}.bak"
+      log_verbose "Creating backup of ${DIM}$env_file${RESET}${BLUE} as ${DIM}${backup_file}${RESET}..."
+      cp "$env_file" "$backup_file" || exit 1
       log_dim "Replacing $env_file with merged version..."
       cp "$output_file" "$env_file"
       rm -f "$output_file"
       log_verbose "Successfully replaced ${DIM}$env_file${RESET} with merged version."
-      log_verbose "Backup saved as ${DIM}${env_file}.bak${RESET}"
+      log_verbose "Backup saved as ${DIM}${backup_file}${RESET}"
     else
       log_dim "Keeping original $env_file unchanged"
       log_dim "Merged version remains available as $output_file"
