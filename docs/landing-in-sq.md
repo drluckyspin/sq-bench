@@ -8,9 +8,9 @@ Rewrite the part that tests `sq` as a small Go tool, `tools/headerbench`, and ch
 against a committed baseline. Don't copy the Python harness across. Keep `sq-bench` as the record of
 the paper comparison, and as the place that hosts the test data.
 
-The reason is speed. The current harness starts `sq` about 102,000 times, which takes the best part
-of an hour or more. Calling the header rule directly from Go gave the same answers in 35 seconds,
-which is fast enough to run in CI.
+The reason is speed. The current harness starts `sq` about 102,000 times, which took 59 minutes on 4
+cores. Calling the header rule directly from Go gave the same answers in 35 seconds, which is fast
+enough to run in CI.
 
 ## Does calling the rule directly give the same answers?
 
@@ -58,8 +58,8 @@ Only the first 260 records of each file are needed. Trimmed and compressed with 
 | Wiki | 2.0 GB | 63 MB | CC BY 4.0, so we can republish it with credit |
 | Data.gov | 13 GB | 214 MB | Set by each publisher, so check before republishing |
 
-The trimmed files also fix the main repeatability problem, which is that Data.gov files change. But
-DuckDB reads up to 20,480 rows, so its answers on trimmed files could differ from the published ones.
+The trimmed files also fix the main repeatability problem, which is that Data.gov files change: 53 of
+513 did so within a day of being pinned. But DuckDB reads up to 20,480 rows, so its answers on trimmed files could differ from the published ones.
 
 ### What stays behind
 

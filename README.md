@@ -16,7 +16,7 @@ You need macOS or Linux, `make` and Python 3.11 or later. The published results 
 git clone https://github.com/drluckyspin/sq-bench && cd sq-bench
 make quick     # about 500 files per dataset. Do this first.
 make compare NEW=runs/v0.60.0-quick   # did you get the published answers?
-make run       # everything. Takes hours and about 30 GB of disk.
+make run       # everything. Takes a few hours and about 30 GB of disk.
 ```
 
 The report is `runs/<sq version>/REPORT.md`. If a run stops, run the same command again to resume.
@@ -62,8 +62,9 @@ published numbers.
 | Wiki (WikiDBs-10k, 42,472 tables) | One file on Zenodo, checked by SHA-256. This is the same data as the paper's. |
 | Data.gov | [`samples/datagov-2026-12.csv`](samples/datagov-2026-12.csv) lists our random sample of 10,000 files, 8,506 of them usable, with a SHA-256 for each. The paper didn't publish its sample. |
 
-Data.gov files change and disappear. The run reports how many no longer match, and `make compare`
-leaves out the ones that changed. `DATAGOV_SAMPLE=fresh` draws a new sample instead.
+Data.gov files change and disappear: 53 of the 513 in `make quick` changed within a day of being
+pinned. The run reports how many no longer match, and `make compare` leaves out the ones that
+changed. `DATAGOV_SAMPLE=fresh` draws a new sample instead.
 
 Each run records its versions and settings in `versions.json`. Resuming a run with a different `sq`,
 DuckDB or Python is refused, because it would mix their answers. Timings depend on the machine and
