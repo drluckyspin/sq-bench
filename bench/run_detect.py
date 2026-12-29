@@ -71,11 +71,11 @@ def versions(sq_bin):
                                                       "DATAGOV_SAMPLE", "SQ_TIMEOUT")})
 
 
-def check_same_tools(now):
+def check_same_tools(results, now):
     """Resuming with a different tool would mix two tools' answers in one report, so refuse to."""
-    if not any(RESULTS.glob("*/detections.jsonl")):
+    if not any(results.glob("*/detections.jsonl")):
         return
-    path = RESULTS / "versions.json"
+    path = results / "versions.json"
     before = json.loads(path.read_text()) if path.exists() else {}
     # These settings change answers too. The others only add files or tools, which is fine.
     before, now = ({**v, **{k: v.get("settings", {}).get(k) for k in ANSWER_SETTINGS}} for v in (before, now))
@@ -83,7 +83,7 @@ def check_same_tools(now):
             for k in ("sq", "sq_sha256", "duckdb", "python", *ANSWER_SETTINGS) if before.get(k) != now[k]]
     if diff:
         sys.exit("ERROR: %s has results from different tools or settings:\n  %s\nDelete it to start over, or "
-                 "set BENCH_RESULTS to a new directory." % (RESULTS, "\n  ".join(diff)))
+                 "set BENCH_RESULTS to a new directory." % (results, "\n  ".join(diff)))
 
 
 def run(dataset, sq_bin, jobs, methods):
@@ -139,7 +139,7 @@ def main():
     sq_bin = repo_path(setting("SQ_BIN"))
     RESULTS.mkdir(parents=True, exist_ok=True)
     now = versions(sq_bin)
-    check_same_tools(now)
+    check_same_tools(RESULTS, now)
     log("Versions: %s" % json.dumps(now))
     (RESULTS / "versions.json").write_text(json.dumps(now, indent=2) + "\n")
     methods = choices("METHODS", ALL_METHODS)

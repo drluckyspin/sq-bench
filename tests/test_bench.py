@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from bench import __main__ as cli
-from bench import compare, config, fetch_datagov, fetch_sq, make_pairs, run_detect
+from bench import compare, config, fetch_datagov, fetch_sq, make_pairs, run_detect, score
 
 
 class TempDirTest(unittest.TestCase):
@@ -60,27 +60,43 @@ class Settings(TempDirTest):
 
 
 class Lock(TempDirTest):
+    def lock(self):
+        return cli.lock(self.dir, "BENCH_DATA")
+
     def test_second_run_is_refused_until_the_first_ends(self):
-        with mock.patch.object(cli, "DATA", self.dir):
-            with cli.data_lock():
-                with self.assertRaisesRegex(SystemExit, "another run is using"), cli.data_lock():
-                    pass
-            with cli.data_lock():
+        with self.lock():
+            with self.assertRaisesRegex(SystemExit, "another run is using .* set BENCH_DATA"), self.lock():
                 pass
+        with self.lock():
+            pass
 
     def test_lock_outlives_a_killed_parent(self):
         """A step that's still running keeps the lock."""
-        with mock.patch.object(cli, "DATA", self.dir):
-            with cli.data_lock() as fd:
-                step = subprocess.Popen(["sleep", "60"], pass_fds=(fd,))
-            try:
-                with self.assertRaises(SystemExit), cli.data_lock():
-                    pass
-            finally:
-                step.kill()
-                step.wait()
-            with cli.data_lock():
+        with self.lock() as fd:
+            step = subprocess.Popen(["sleep", "60"], pass_fds=(fd,))
+        try:
+            with self.assertRaises(SystemExit), self.lock():
                 pass
+        finally:
+            step.kill()
+            step.wait()
+        with self.lock():
+            pass
+
+
+class Unfinished(TempDirTest):
+    def test_nothing_to_score_leaves_the_report_alone(self):
+        (self.dir / "REPORT.md").write_text("published")
+        with mock.patch.object(score, "RESULTS", self.dir), \
+                self.assertRaisesRegex(SystemExit, "no detections to score"):
+            score.main()
+        self.assertEqual((self.dir / "REPORT.md").read_text(), "published")
+
+    def test_report_without_detections_is_not_a_finished_run(self):
+        (self.dir / "REPORT.md").touch()
+        with mock.patch.object(cli, "run_dir", lambda _: self.dir), \
+                self.assertRaisesRegex(SystemExit, "no finished run"):
+            cli.snapshot("v1")
 
 
 class FetchSq(TempDirTest):
@@ -110,8 +126,7 @@ class Resume(TempDirTest):
         (self.dir / "wiki" / "detections.jsonl").touch()
         if before:
             (self.dir / "versions.json").write_text(json.dumps(before))
-        with mock.patch.object(run_detect, "RESULTS", self.dir):
-            run_detect.check_same_tools(self.NOW)
+        run_detect.check_same_tools(self.dir, self.NOW)
 
     def test_same_tools(self):
         self.check(self.NOW)

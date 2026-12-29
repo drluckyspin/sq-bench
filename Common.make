@@ -50,8 +50,13 @@ help:
 # -----------------------------------------------------------------------------------------------------------
 
 .PHONY: check ## Check the tools and .env, and install Python, the packages and sq. Run this first.
-check: check_header check_uv check_python check_sq check_env
+check: check_tools check_env
 	@$(LOGGER) log_success "Everything is installed"
+
+# What a run needs. It leaves out check_env, which can stop to ask a question: bench/config.py checks the
+# settings anyway, and a run may have no terminal to answer from.
+.PHONY: check_tools
+check_tools: check_header check_sq
 
 .PHONY: check_header
 check_header:

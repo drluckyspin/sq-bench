@@ -10,6 +10,7 @@ the 'Err' column shows how many there were. 'Acc (strict)' counts errors as wron
 import csv
 import json
 import statistics
+import sys
 from datetime import datetime
 
 from .config import ALL_DATASETS, ALL_METHODS, DATA, PAPER_TABLE1, RESULTS
@@ -159,7 +160,8 @@ def main():
             for p in ex:
                 md.append("- `%s`\n  ```\n  %s\n  ```" % (p["path"], "\n  ".join(preview(p["path"]))))
 
-    RESULTS.mkdir(parents=True, exist_ok=True)
+    if not summary:
+        sys.exit("ERROR: no detections to score in %s. For a quick run, add BENCH_PROFILE=quick." % RESULTS)
     (RESULTS / "REPORT.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     (RESULTS / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print("\n".join(md[:1]))

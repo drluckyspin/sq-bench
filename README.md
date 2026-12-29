@@ -42,8 +42,11 @@ The command line wins over `config/quick.env` (used by `make quick`), then `.env
 `config/bench.env`. A misspelled name in an env file is an error. `make config` shows each value and
 where it came from.
 
-Only one run at a time can use a data directory. To run two at once, give the second its own, such as
-`make quick BENCH_DATA=data-quick`.
+`make score`, `make snapshot` and `make compare` use the full run. For a quick one, add
+`BENCH_PROFILE=quick`.
+
+Only one run at a time can use a data or results directory. To run two at once, give the second its own:
+`make quick BENCH_DATA=data-2 BENCH_RESULTS=runs/second`.
 
 ## What it measures
 

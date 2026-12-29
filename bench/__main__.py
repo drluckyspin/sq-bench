@@ -11,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import compare, fetch_sq
+from . import compare, fetch_sq, run_detect
 from .config import ALL_DATASETS, DATA, ROOT, SETTINGS, choices, repo_path, setting
 from .progress import duration, log
 
@@ -46,32 +46,37 @@ def plan(command, datasets):
 
 
 @contextlib.contextmanager
-def data_lock():
-    """Only one run at a time may use the data directory, because each fetch rewrites the lists in it.
+def lock(directory, name):
+    """Only one run at a time may use a directory, because they'd overwrite each other's files.
 
-    Yields the lock's file descriptor. Steps inherit it, so that the lock lasts until they've stopped,
-    even if this process is killed.
+    name is the setting that picks another directory. Yields the lock's file descriptor. Steps inherit
+    it, so that the lock lasts until they've stopped, even if this process is killed.
     """
-    DATA.mkdir(parents=True, exist_ok=True)
-    with open(DATA / ".lock", "w") as fh:
+    directory.mkdir(parents=True, exist_ok=True)
+    with open(directory / ".lock", "w") as fh:
         try:
             fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            sys.exit("ERROR: another run is using %s. Wait for it to finish, or set BENCH_DATA to another "
-                     "directory." % DATA)
+            sys.exit("ERROR: another run is using %s. Wait for it to finish, or set %s to another directory."
+                     % (directory, name))
         yield fh.fileno()
 
 
 def run_steps(command, sq_bin, sq_version):
-    if "Fetching" not in STEPS[command]:
-        return run_steps_unlocked(command, sq_bin, sq_version, ())
-    with data_lock() as fd:
-        return run_steps_unlocked(command, sq_bin, sq_version, (fd,))
-
-
-def run_steps_unlocked(command, sq_bin, sq_version, pass_fds):
-    datasets = choices("DATASETS", ALL_DATASETS)
     results = run_dir(sq_version)
+    with contextlib.ExitStack() as locks:
+        fds = []
+        if "Running detectors" in STEPS[command]:
+            fds.append(locks.enter_context(lock(results, "BENCH_RESULTS")))
+            # Before the downloads, which can take hours.
+            run_detect.check_same_tools(results, run_detect.versions(sq_bin))
+        if "Fetching" in STEPS[command]:
+            fds.append(locks.enter_context(lock(DATA, "BENCH_DATA")))
+        return run_steps_locked(command, sq_bin, sq_version, results, fds)
+
+
+def run_steps_locked(command, sq_bin, sq_version, results, fds):
+    datasets = choices("DATASETS", ALL_DATASETS)
     results.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, SQ_BIN=str(sq_bin), BENCH_RESULTS=str(results))
     steps = plan(command, datasets)
@@ -91,7 +96,7 @@ def run_steps_unlocked(command, sq_bin, sq_version, pass_fds):
             stamp("==> Step %d/%d: %s" % (i, len(steps), title))
             began = time.monotonic()
             p = subprocess.Popen([sys.executable, "-u", "-m", "bench." + module], cwd=ROOT, env=env,
-                                 text=True, errors="replace", pass_fds=pass_fds,
+                                 text=True, errors="replace", pass_fds=fds,
                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             try:
                 for line in p.stdout:
@@ -117,8 +122,8 @@ def snapshot(sq_version):
     """Copy a finished run to results-<version>/, ready to commit."""
     src = run_dir(sq_version)
     dest = ROOT / ("results-" + src.name)
-    if not (src / "REPORT.md").exists():
-        sys.exit("ERROR: no finished run in %s" % src)
+    if not (src / "REPORT.md").exists() or not any(src.glob("*/detections.jsonl")):
+        sys.exit("ERROR: no finished run in %s. For a quick run, add BENCH_PROFILE=quick." % src)
     if dest.exists():
         sys.exit("ERROR: %s already exists" % dest)
     part = dest.with_name(dest.name + ".part")   # renamed once it's complete
@@ -129,8 +134,8 @@ def snapshot(sq_version):
         rel = f.relative_to(src)
         if f.is_dir():
             (part / rel).mkdir(exist_ok=True)
-        elif f.name == "pairs.csv":
-            continue   # large, and `make fetch` rebuilds it
+        elif f.name in ("pairs.csv", ".lock"):
+            continue   # pairs.csv is large, and `make fetch` rebuilds it
         elif f.name == "detections.jsonl":
             # mtime=0, so that the same results always give the same bytes.
             with open(f, "rb") as fi, open(part / (str(rel) + ".gz"), "wb") as fo, \

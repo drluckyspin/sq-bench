@@ -15,15 +15,15 @@ NEW ?=
 
 .PHONY: quick ## Run on about 500 files per dataset. Do this before a full run.
 quick: export BENCH_PROFILE := quick
-quick: check
+quick: check_tools
 	@$(BENCH) run
 
 .PHONY: run ## Run the full benchmark. Takes hours and 30 GB. Run it again to resume.
-run: check
+run: check_tools
 	@$(BENCH) run
 
 .PHONY: fetch ## Only download the data and build the test files
-fetch: check
+fetch: check_tools
 	@$(BENCH) fetch
 
 .PHONY: score ## Rebuild the report from detections already made
