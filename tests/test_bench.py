@@ -354,10 +354,13 @@ class Experiments(TempDirTest):
         for path in (kept, gone):
             path.parent.mkdir(parents=True)
             path.write_text("x")
+        clean = ["make", "-f", str(config.ROOT / "Common.make"), "clean-all", "LOGGER=true"]
+        # Without git, there's no telling which files to keep.
+        self.assertNotEqual(subprocess.run(clean, cwd=self.dir, capture_output=True).returncode, 0)
+        self.assertTrue(gone.exists())
         for args in (["init", "-q"], ["add", str(kept)]):
             subprocess.run(["git", "-C", str(self.dir), *args], check=True)
-        subprocess.run(["make", "-f", str(config.ROOT / "Common.make"), "clean-all", "LOGGER=true"],
-                       cwd=self.dir, check=True, capture_output=True)
+        subprocess.run(clean, cwd=self.dir, check=True, capture_output=True)
         self.assertTrue(kept.exists())
         self.assertFalse((self.dir / "data/wiki").exists())
 

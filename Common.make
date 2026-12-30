@@ -160,4 +160,4 @@ clean:
 clean-all: clean
 	@$(LOGGER) log_info "Removing bin/, runs/ and the downloads in data/"
 	@rm -rf bin runs
-	@if [ -d data ]; then git ls-files -z --others data | xargs -0 rm -f && find data -type d -empty -delete; fi
+	@if [ -d data ]; then git rev-parse --git-dir >/dev/null && git ls-files -z --others data | xargs -0 rm -f && find data -type d -empty -delete; fi
