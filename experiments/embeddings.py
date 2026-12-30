@@ -8,10 +8,10 @@ from pathlib import Path
 
 import numpy as np
 import requests
+from paths import LAB_DATA
 
 HOST = "https://huggingface.co/%s/resolve/%s/%s"
-ROOT = Path(__file__).resolve().parent.parent
-MODELS = ROOT / "data/headerlab/models"
+MODELS = LAB_DATA / "models"
 FILES = {
     # Model2Vec: a table of word vectors. 7.6 MB, MIT license.
     "potion-base-2M": ("minishlab/potion-base-2M", "389b9f64be5aa4ae7a6bc6fe95ef20ce485ae5da", {
@@ -42,7 +42,7 @@ def fetch():
             got = hashlib.sha256(path.read_bytes()).hexdigest()
             if got != sha:
                 sys.exit("ERROR: %s has the checksum %s, not %s" % (path, got, sha))
-            print("%s: %.1f MB" % (path.relative_to(ROOT), path.stat().st_size / 1e6), flush=True)
+            print("%s: %.1f MB" % (path, path.stat().st_size / 1e6), flush=True)
 
 
 class MiniLM:

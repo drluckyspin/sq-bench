@@ -124,7 +124,13 @@ make headerlab        # train and test everything. Takes about 10 minutes on 4 c
 make headerlab-test   # only the Go tests
 ```
 
-A second run gave exactly the same models and results. On another kind of machine, the last digits could differ.
+A second run on the same files gave exactly the same models and results. On another kind of machine, the last
+digits could differ.
+
+Data.gov files change and disappear, so on newly downloaded ones the models can come out a little different. They
+can then disagree on GitTables files that nobody has read. `make headerlab` stops there and says how many. To
+finish, list them with `evaluate.py unread`, add a label for each to
+[samples/gittables-labels.csv](samples/gittables-labels.csv), and run `evaluate.py report`.
 
 | Path | What it does |
 |---|---|

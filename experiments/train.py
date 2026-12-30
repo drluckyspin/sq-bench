@@ -6,24 +6,24 @@ Go writes the features (see headerlab/features.go and headerlab/wordvec.go), and
 weights. It writes experiments/models/*.json, which headerlab can run, and results/crossval.json.
 """
 import gzip
+import hashlib
 import itertools
 import json
 import subprocess
 import sys
 from collections import Counter
 from functools import partial
-from pathlib import Path
 
 import embeddings
 import numpy as np
+from paths import LAB_DATA as DATA
+from paths import ROOT
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import log_loss
 from sklearn.model_selection import GroupKFold
 
-ROOT = Path(__file__).resolve().parent.parent
 HERE = ROOT / "experiments"
-DATA = ROOT / "data/headerlab"
 HEADERLAB = ROOT / "bin/headerlab"
 SIZES = dict(shape=39, stage=7, letters=4096, similar=6, vectors=128)
 
@@ -114,9 +114,16 @@ def crossval(make, x, y, w, fold_of):
 
 
 def minilm_features(cases):
-    path = DATA / "datagov-minilm.npy"
+    """These take minutes, so they're kept. The name has a hash of the rows, because which ones there are
+    depends on the rules and the files."""
+    tops = [r["top"] for r in cases]
+    digest = hashlib.sha256(json.dumps(tops).encode()).hexdigest()[:12]
+    path = DATA / ("datagov-minilm-%s.npy" % digest)
     if not path.exists():
-        np.save(path, embeddings.table_features([r["top"] for r in cases], embeddings.MiniLM()))
+        part = path.with_name(path.name + ".part")
+        with open(part, "wb") as fh:
+            np.save(fh, embeddings.table_features(tops, embeddings.MiniLM()))
+        part.rename(path)
     return np.load(path)
 
 

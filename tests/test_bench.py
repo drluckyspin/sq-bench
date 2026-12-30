@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,6 +14,9 @@ from unittest import mock
 
 from bench import __main__ as cli
 from bench import compare, config, fetch_datagov, fetch_sq, make_pairs, run_detect, score
+
+sys.path.append(str(config.ROOT / "experiments"))
+import trim  # noqa: E402
 
 
 class TempDirTest(unittest.TestCase):
@@ -324,6 +328,23 @@ class Pairs(unittest.TestCase):
     def test_removes_whole_records(self):
         lines, ends, _ = make_pairs.split_records('id,note\r\n1,"one\ntwo"\r\n\r\n2,b\r\n3,c\r\n4,d\r\n')
         self.assertEqual("".join(lines[ends[2]:]), "3,c\r\n4,d\r\n")
+
+
+class Experiments(TempDirTest):
+    def test_refuses_to_train_on_quick_data(self):
+        """`make quick` leaves pairs.csv with a few files, and training on them would replace the models."""
+        (self.dir / "datagov").mkdir()
+        (self.dir / "a.csv").write_text("x,y\n1,2\n")
+        pairs = self.dir / "datagov/pairs.csv"
+        with mock.patch.object(trim, "BENCH_DATA", self.dir), \
+                mock.patch.object(trim, "published_files", lambda _: {"a", "b", "c", "d"}):
+            with self.assertRaisesRegex(SystemExit, "make fetch"):
+                list(trim.benchmark_files("datagov"))
+            pairs.write_text("id,copy,path\na,with_header,a.csv\n")
+            with self.assertRaisesRegex(SystemExit, "only 1 of the 4"):
+                list(trim.benchmark_files("datagov"))
+            pairs.write_text("id,copy,path\na,with_header,a.csv\nb,with_header,a.csv\n")
+            self.assertEqual([r[0] for r in trim.benchmark_files("datagov")], ["a", "b"])
 
 
 if __name__ == "__main__":

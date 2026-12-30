@@ -7,13 +7,15 @@ import csv
 import gzip
 import json
 import sys
-from pathlib import Path
 from urllib.parse import urlsplit
+
+from paths import BENCH_DATA, LAB_DATA, PUBLISHED, ROOT
 
 csv.field_size_limit(min(sys.maxsize, 2 ** 31 - 1))
 ROWS = 260
 ROWS_CUT = 3   # as bench/make_pairs.py and the paper do
 MIN_ROWS = 4
+MIN_SHARE = dict(wiki=1, datagov=0.5)   # of the published files, to train and test on
 
 
 def trim(lines):
@@ -58,24 +60,36 @@ def write(path, samples):
     print("%s: %d files%s" % (path, n, ", %d skipped" % skipped if skipped else ""), flush=True)
 
 
-def benchmark_files(root, dataset):
+def published_files(dataset):
+    with gzip.open(PUBLISHED / dataset / "detections.jsonl.gz", "rt", encoding="utf-8") as fh:
+        return {json.loads(line)["id"] for line in fh}
+
+
+def benchmark_files(dataset):
     """The files that the benchmark uses. Data.gov's are grouped by the website that published them."""
-    data = root / "data"
+    pairs = BENCH_DATA / dataset / "pairs.csv"
+    if not pairs.exists():
+        sys.exit("ERROR: no %s. Run `make fetch`." % pairs)
+    with open(pairs, newline="") as fh:
+        rows = [r for r in csv.DictReader(fh) if r["copy"] == "with_header"]
+    # `make quick` leaves only a few files here, and training on those would replace the real models. Some
+    # Data.gov files are always missing, because they disappear.
+    want = published_files(dataset)
+    have = len(want & {r["id"] for r in rows})
+    if have < MIN_SHARE[dataset] * len(want):
+        sys.exit("ERROR: %s has only %d of the %d files. Run `make fetch`." % (pairs, have, len(want)))
     groups = {}
     if dataset == "datagov":
-        with open(root / "samples/datagov-2026-12.csv", newline="") as fh:
+        with open(ROOT / "samples/datagov-2026-12.csv", newline="") as fh:
             groups = {r["id"]: urlsplit(r["url"]).hostname or "" for r in csv.DictReader(fh)}
-    with open(data / dataset / "pairs.csv", newline="") as fh:
-        for r in csv.DictReader(fh):
-            if r["copy"] == "with_header":
-                with open(data / r["path"], encoding="utf-8-sig", newline="") as src:
-                    yield r["id"], groups.get(r["id"], ""), src
+    for r in rows:
+        with open(BENCH_DATA / r["path"], encoding="utf-8-sig", newline="") as src:
+            yield r["id"], groups.get(r["id"], ""), src
 
 
 def main():
-    root = Path(__file__).resolve().parent.parent
     for dataset in sys.argv[1:]:
-        write(root / "data/headerlab" / (dataset + ".jsonl.gz"), benchmark_files(root, dataset))
+        write(LAB_DATA / (dataset + ".jsonl.gz"), benchmark_files(dataset))
 
 
 if __name__ == "__main__":

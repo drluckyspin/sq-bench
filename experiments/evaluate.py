@@ -17,11 +17,13 @@ from collections import Counter
 
 import embeddings
 import numpy as np
+from paths import BENCH_DATA, PUBLISHED
 from train import CANDIDATES, DATA, HERE, run_headerlab
+
+from bench.compare import drifted
 
 LABELS = HERE / "samples/gittables-labels.csv"
 RESULTS = HERE / "results"
-PUBLISHED = HERE.parent / "results-v0.60.1"   # the same sq version as in headerlab/go.mod
 RANDOM = 300
 # `base` is the last three together. The models build on it. `rules` is `base` and `repeat-words`.
 RULES = ["sq", "repeat-fill", "repeat-words", "commas", "money", "years", "index", "base", "rules"]
@@ -71,16 +73,23 @@ def answers(name):
 
 
 def check():
-    """Compare headerlab's copy of sq's rule with the published answers of the sq binary."""
-    for name, path in (("wiki", DATA / "wiki-answers.jsonl"), ("datagov", DATA / "datagov-all.jsonl")):
+    """Compare headerlab's copy of sq's rule with the published answers of the sq binary.
+
+    Data.gov files that have changed or disappeared since then are left out, as `make compare` does.
+    """
+    for name, path in (("wiki", DATA / "wiki-answers.jsonl"), ("datagov", DATA / "datagov-train.jsonl")):
         with gzip.open(PUBLISHED / name / "detections.jsonl.gz", "rt", encoding="utf-8") as fh:
             real = {(r["id"], r["copy"] == "with_header"): r for r in map(json.loads, fh)}
         with open(path) as fh:
             ours = {(r["id"], r["copy"] == "header"): r for r in map(json.loads, fh)
                     if r.get("view", "all") == "all"}
+        changed = drifted(BENCH_DATA) if name == "datagov" else set()
         counts = Counter()
         for k, r in real.items():
-            o = ours.get(k, {"error": "missing"})
+            if k[0] in changed or k not in ours:
+                counts["changed" if k[0] in changed else "missing"] += 1
+                continue
+            o = ours[k]
             if r["error"] or o.get("error"):
                 counts["both fail" if r["error"] and o.get("error") else
                        "only sq fails" if r["error"] else "only headerlab fails"] += 1
@@ -88,7 +97,7 @@ def check():
                 counts["same" if r["pred"] == o["answers"]["sq"] else "different"] += 1
         print("%s: %s of %d copies" % (name, dict(counts), len(real)))
         # Only sq sees CSV errors after the first records.
-        if counts["different"] or counts["only headerlab fails"] or len(real) != len(ours):
+        if counts["different"] or counts["only headerlab fails"] or (name == "wiki" and counts["missing"]):
             sys.exit("ERROR: headerlab doesn't match %s" % PUBLISHED.name)
 
 

@@ -14,14 +14,13 @@ import re
 import sys
 import time
 import zipfile
-from pathlib import Path
 
 import requests
+from paths import LAB_DATA as DATA
+from paths import ROOT
 from trim import trim, write
 
-ROOT = Path(__file__).resolve().parent.parent
 SAMPLE = ROOT / "experiments/samples/gittables-2026-12.csv"
-DATA = ROOT / "data/headerlab"
 RECORD = "https://zenodo.org/api/records/6515973"
 FILE = "https://zenodo.org/records/6515973/files/%s?download=1"
 SUFFIX = "_csv_licensed.zip"
@@ -44,8 +43,12 @@ def archives():
             for f in r.json()["files"] if f["size"] > 1000]
 
 
+def archive_path(topic):
+    return DATA / "gittables" / (topic + SUFFIX)
+
+
 def download(topic, md5):
-    path = DATA / "gittables" / (topic + SUFFIX)
+    path = archive_path(topic)
     if path.exists():
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -139,8 +142,13 @@ def draw():
 def files():
     with open(SAMPLE, newline="") as fh:
         rows = list(csv.DictReader(fh))
-    md5s = {topic: md5 for topic, _, md5 in archives()}
-    zips = {t: zipfile.ZipFile(download(t, md5s[t])) for t in sorted({r["topic"] for r in rows})}
+    topics = sorted({r["topic"] for r in rows})
+    missing = [t for t in topics if not archive_path(t).exists()]
+    if missing:   # if not, there's no need to ask Zenodo
+        md5s = {topic: md5 for topic, _, md5 in archives()}
+        for t in missing:
+            download(t, md5s[t])
+    zips = {t: zipfile.ZipFile(archive_path(t)) for t in topics}
     for r in rows:
         raw = zips[r["topic"]].read(r["name"])
         if hashlib.sha256(raw).hexdigest() != r["sha256"]:

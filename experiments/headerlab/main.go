@@ -301,8 +301,11 @@ func (l *lab) sample(s *sample) ([]*result, error) {
 		start := time.Now()
 		want, err := driver.DetectHeaderRow(rows)
 		l.took("sq", start)
-		if err != nil || header != want {
-			return nil, fmt.Errorf("the copy of sq's rule says %t, and sq says %t (%w)", header, want, err)
+		if err != nil {
+			return nil, err
+		}
+		if header != want {
+			return nil, fmt.Errorf("the copy of sq's rule says %t, and sq says %t", header, want)
 		}
 	}
 
