@@ -1,0 +1,13 @@
+data/headerlab/gittables/half_life_csv_licensed.zip filter=lfs diff=lfs merge=lfs -text
+data/headerlab/gittables/id_csv_licensed.zip filter=lfs diff=lfs merge=lfs -text
+data/headerlab/gittables/lead_time_csv_licensed.zip filter=lfs diff=lfs merge=lfs -text
+data/headerlab/gittables/living_thing_csv_licensed.zip filter=lfs diff=lfs merge=lfs -text
+data/headerlab/gittables/quick_time_csv_licensed.zip filter=lfs diff=lfs merge=lfs -text
+data/headerlab/gittables/rate_of_return_csv_licensed.zip filter=lfs diff=lfs merge=lfs -text
+data/headerlab/gittables/dead_air_csv_licensed.zip filter=lfs diff=lfs merge=lfs -text
+data/headerlab/gittables/processing_time_csv_licensed.zip filter=lfs diff=lfs merge=lfs -text
+data/headerlab/gittables/reaction_time_csv_licensed.zip filter=lfs diff=lfs merge=lfs -text
+data/headerlab/gittables/seek_time_csv_licensed.zip filter=lfs diff=lfs merge=lfs -text
+data/headerlab/gittables/speed_of_light_csv_licensed.zip filter=lfs diff=lfs merge=lfs -text
+data/headerlab/gittables/data_rate_csv_licensed.zip filter=lfs diff=lfs merge=lfs -text
+data/headerlab/gittables/growth_rate_csv_licensed.zip filter=lfs diff=lfs merge=lfs -text

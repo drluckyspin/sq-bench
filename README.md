@@ -236,16 +236,16 @@ what was tested and what changed.
 `make ci` runs the linter, the unit tests, and a self-test of the real tools on tiny files. GitHub runs the same checks
 on Linux and macOS for every pull request.
 
-| Path                     | What's there                                                            |
-| ------------------------ | ----------------------------------------------------------------------- |
-| `bench/`                 | The benchmark, in Python. `python -m bench` is what the Makefile calls. |
-| `config/`                | The pinned settings, and the smaller limits that `make quick` uses      |
-| `experiments/`           | Ways to improve the header rule in `sq`, in Go and Python               |
-| `samples/`               | The pinned list of Data.gov files                                       |
-| `scripts/`               | Shell helpers for logging and for checking `.env`                       |
-| `tests/`                 | Unit tests, which need no network and no `sq`                           |
-| `results*/`              | Published runs                                                          |
-| `data/`, `runs/`, `bin/` | Downloads, your own runs and `sq` binaries. Git ignores them.           |
+| Path                     | What's there                                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bench/`                 | The benchmark, in Python. `python -m bench` is what the Makefile calls.                                                                           |
+| `config/`                | The pinned settings, and the smaller limits that `make quick` uses                                                                                |
+| `experiments/`           | Ways to improve the header rule in `sq`, in Go and Python                                                                                         |
+| `samples/`               | The pinned list of Data.gov files                                                                                                                 |
+| `scripts/`               | Shell helpers for logging and for checking `.env`                                                                                                 |
+| `tests/`                 | Unit tests, which need no network and no `sq`                                                                                                     |
+| `results*/`              | Published runs                                                                                                                                    |
+| `data/`, `runs/`, `bin/` | Downloads, your own runs and `sq` binaries. Git ignores them, except the GitTables archives in `data/headerlab/gittables/`, which are in Git LFS. |
 
 To change a dependency, edit `pyproject.toml` and run `make lock`. The code in `experiments/` has its own tests, which
 need Go: `make headerlab-test`. If you use a coding agent, [`AGENTS.md`](AGENTS.md) has the rules it should follow.

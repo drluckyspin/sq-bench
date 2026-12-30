@@ -57,9 +57,17 @@ def archive_path(topic):
     return DATA / "gittables" / (topic + SUFFIX)
 
 
+def have_archive(path):
+    """True when path is the zip itself. A Git LFS pointer is a small text file, and that is not the zip."""
+    if not path.exists():
+        return False
+    with open(path, "rb") as fh:
+        return fh.read(4) == b"PK\x03\x04"
+
+
 def download(topic, md5):
     path = archive_path(topic)
-    if path.exists():
+    if have_archive(path):
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_name(path.name + ".part")
@@ -167,7 +175,7 @@ def draw(seed, out, *old, smallest=0, largest=MAX_ZIP, most=None):
 def files(sample):
     rows = read_list(sample)
     topics = sorted({r["topic"] for r in rows})
-    missing = [t for t in topics if not archive_path(t).exists()]
+    missing = [t for t in topics if not have_archive(archive_path(t))]
     if missing:   # if not, there's no need to ask Zenodo
         md5s = {topic: md5 for topic, _, md5 in archives()}
         for t in missing:

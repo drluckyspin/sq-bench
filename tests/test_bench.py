@@ -348,6 +348,31 @@ class Experiments(TempDirTest):
             pairs.write_text("id,copy,path\na,with_header,a.csv\nb,with_header,a.csv\n")
             self.assertEqual([r[0] for r in trim.benchmark_files("datagov")], ["a", "b"])
 
+    def test_clean_all_keeps_tracked_files(self):
+        """`make clean-all` removes downloads, but not the archives that are in git."""
+        kept, gone = self.dir / "data/headerlab/gittables/kept.zip", self.dir / "data/wiki/download.csv"
+        for path in (kept, gone):
+            path.parent.mkdir(parents=True)
+            path.write_text("x")
+        clean = ["make", "-f", str(config.ROOT / "Common.make"), "clean-all", "LOGGER=true"]
+        # Without git, there's no telling which files to keep.
+        self.assertNotEqual(subprocess.run(clean, cwd=self.dir, capture_output=True).returncode, 0)
+        self.assertTrue(gone.exists())
+        for args in (["init", "-q"], ["add", str(kept)]):
+            subprocess.run(["git", "-C", str(self.dir), *args], check=True)
+        subprocess.run(clean, cwd=self.dir, check=True, capture_output=True)
+        self.assertTrue(kept.exists())
+        self.assertFalse((self.dir / "data/wiki").exists())
+
+    def test_lfs_pointer_is_not_the_gittables_archive(self):
+        """A clone without Git LFS leaves a pointer. That pointer is not the zip."""
+        path = self.dir / "topic_csv_licensed.zip"
+        path.write_text("version https://git-lfs.github.com/spec/v1\noid sha256:00\nsize 1\n")
+        self.assertFalse(gittables.have_archive(path))
+        with zipfile.ZipFile(path, "w") as zf:
+            zf.writestr("a.csv", "a,b\n1,2\n")
+        self.assertTrue(gittables.have_archive(path))
+
     def test_new_gittables_list_has_only_new_files(self):
         """A list from another seed is for testing on files that no candidate was judged on."""
         with zipfile.ZipFile(self.dir / "topic.zip", "w") as zf:

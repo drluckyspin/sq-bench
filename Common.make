@@ -156,7 +156,8 @@ clean:
 	@$(LOGGER) log_info "Removing .venv and caches"
 	@rm -rf .venv .venv-headerlab .ruff_cache bench/__pycache__ experiments/__pycache__ tests/__pycache__
 
-.PHONY: clean-all ## Also remove bin/, data/ and runs/. You'd have to download everything again.
+.PHONY: clean-all ## Also remove bin/, runs/ and the downloads in data/. Keeps the files that git tracks.
 clean-all: clean
-	@$(LOGGER) log_info "Removing bin/, data/ and runs/"
-	@rm -rf bin data runs
+	@$(LOGGER) log_info "Removing bin/, runs/ and the downloads in data/"
+	@rm -rf bin runs
+	@if [ -d data ]; then git rev-parse --git-dir >/dev/null && git ls-files -z --others data | xargs -0 rm -f && find data -type d -empty -delete; fi

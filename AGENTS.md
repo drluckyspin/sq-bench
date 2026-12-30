@@ -46,7 +46,8 @@ make compare NEW=runs/v0.60.1-quick   # do the answers still match the published
 - After changing anything in `bench/` that could affect an answer, run `make quick` and `make compare`. It should print
   `SAME`.
 - Don't start `make run` without asking. It takes hours and 30 GB.
-- Don't run `make clean-all` without asking. It deletes `data/`, `runs/` and `bin/`, which can take hours to replace.
+- Don't run `make clean-all` without asking. It deletes the downloads in `data/`, `runs/` and `bin/`, which can take
+  hours to replace.
 - Use `make` or `uv run --no-sync`, not the system Python. The Python version affects `csv.Sniffer`.
 
 ## Code map
@@ -113,5 +114,6 @@ each header. `checkenv.bash` needs `backup.bash` beside it.
 ## Git
 
 - Work on a branch and open a pull request against `main`.
-- Commit only when asked. Stage files by name, and never commit `.env`, `data/`, `runs/` or `bin/`.
+- Commit only when asked. Stage files by name, and never commit `.env`, `data/`, `runs/` or `bin/`. The one exception
+  is the 13 GitTables archives in `data/headerlab/gittables/`, which are stored with Git LFS.
 - CI runs `make deps`, `make check`, `make ci` and `make headerlab-test` on Linux and macOS.
