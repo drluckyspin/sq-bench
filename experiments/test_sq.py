@@ -108,13 +108,17 @@ def report(name, labels):
     over = [i for i, f in files.items() if header[i] and f["header", 256]["stage"] == "types"]
     out["over_numbers"] = dict(headers=len(over), missed=[
         i for i in over if not files[i]["header", 256]["answers"]["model"]])
+    # All of these were read, so they also show the mistakes that sq and the model share.
     first = [i for i in list(files)[:RANDOM] if i in labels]
-    out["random"] = dict(files=len(first), wrong={a: sum(files[i]["header", 256]["answers"][a] != header[i]
-                                                        for i in first) for a in NAMES})
+    native = {a: {i for i in first if files[i]["header", 256]["answers"][a] != header[i]} for a in NAMES}
+    stripped = {a: sum(files[i]["data", 256]["answers"][a] for i in first) for a in NAMES}
+    out["random"] = dict(files=len(first), errors={a: len(native[a]) + stripped[a] for a in NAMES},
+                         both_wrong=len(native["sq"] & native["model"]))
     out["fixed"] = sum(f["header", 256]["answers"]["sq"] != header[i] == f["header", 256]["answers"]["model"]
                        for i, f in files.items())
-    out["broken"] = [i for i, f in files.items()
-                     if f["header", 256]["answers"]["sq"] == header[i] != f["header", 256]["answers"]["model"]]
+    broken = [i for i, f in files.items()
+              if f["header", 256]["answers"]["sq"] == header[i] != f["header", 256]["answers"]["model"]]
+    out["broken"] = broken
     return out
 
 

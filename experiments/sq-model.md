@@ -47,3 +47,41 @@ And it has to be said in the pull request if one of these isn't true:
 3. Of the headers that `sq` finds because a name doesn't fit the numbers below it, the model misses at most 1%.
 4. If all words in the new files are replaced by made-up ones, it makes fewer errors than `sq` on whole files, in each
    of the three scripts. This was added together with the change to the model.
+
+## Results
+
+It passes. The model gets 75 answers wrong on whole files, and `sq` gets 337. That's on 2,471 files, each with and
+without its first three rows.
+
+| Files cut to | sq  | Model | Fewer errors (95% interval) |
+| ------------ | --- | ----- | --------------------------- |
+| 2 rows       | 418 | 167   | 60% (55 to 65)              |
+| 3 rows       | 377 | 118   | 69% (64 to 74)              |
+| 6 rows       | 347 | 99    | 72% (66 to 77)              |
+| Whole        | 337 | 75    | 78% (73 to 82)              |
+
+**The real difference is smaller, about 60%.** Files where both agree weren't read, so the mistakes that they share
+aren't in the table. The first 150 files were all read. On those, `sq` makes 20 errors and the model 7. That's 65%
+fewer, but with so few files it could be anything from 38% to 86%. Both got the same 6 files wrong. If that holds for
+the rest too, there are about 90 more errors for both, and the model makes 62% fewer.
+
+| Whole files                    | sq            | Model        |
+| ------------------------------ | ------------- | ------------ |
+| Headers missed                 | 147 of 2,007  | 38           |
+| Data read as a header          | 65 of 464     | 10           |
+| The same, first 3 rows removed | 125 of 2,471  | 27           |
+
+- It fixes 181 files as they are, and breaks 17 that `sq` got right.
+- Of the 1,521 headers over a column that they don't fit, such as a name over numbers, it misses 5 (0.3%).
+- With made-up words, the errors on whole files go from 339 to 83 in Latin letters, from 342 to 101 in Arabic
+  letters, and from 375 to 127 in Chinese characters.
+- The model takes 0.55 ms on average for a Data.gov file and 0.28 ms for a GitTables file.
+
+`sq` also has [measurements of its own](https://github.com/neilotoole/sq/blob/master/drivers/csv/README.md) on the CSV
+files of [fivethirtyeight](https://github.com/fivethirtyeight/data) and
+[Rdatasets](https://github.com/vincentarelbundock/Rdatasets), which all have a header. Here only that row is removed
+for the other copy. Of 4,170 files, `sq` misses 20 headers and reads data as a header 22 times. The model misses 5 and
+does it 11 times. With only the text columns of each file, `sq` gets 412 of 5,746 wrong, and the model 100.
+
+An AI read the 389 files, twice and separately. The two agreed on every file, but they were the same model, so they
+can make the same mistakes. No person has checked the labels.
