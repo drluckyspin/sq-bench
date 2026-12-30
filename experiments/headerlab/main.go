@@ -10,11 +10,14 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/neilotoole/sq/libsq/core/kind"
 	"github.com/neilotoole/sq/libsq/driver"
@@ -80,6 +83,9 @@ type lab struct {
 	views    []string
 	top      bool
 	always   bool
+
+	mu    sync.Mutex
+	times map[string][]time.Duration // by candidate, if they are to be measured
 }
 
 func main() {
@@ -102,6 +108,7 @@ func cases(args []string) error {
 	feats := fs.String("features", "", "comma-separated feature sets to write to OUT.f32, for training")
 	always := fs.Bool("always", false, "write -features for every copy, not just those that models get to decide")
 	views := fs.String("views", "all,text", "views of each sample")
+	timing := fs.Bool("time", false, "measure how long sq's rule and each model take, on one CPU")
 	top := fs.Bool("top", false, "write the first four rows of copies that a model decides")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -127,7 +134,24 @@ func cases(args []string) error {
 		}
 		l.models = append(l.models, m)
 	}
-	return l.run(fs.Arg(0), *out)
+	if *timing {
+		l.times = map[string][]time.Duration{}
+	}
+	if err = l.run(fs.Arg(0), *out); err != nil {
+		return err
+	}
+	for _, name := range slices.Sorted(maps.Keys(l.times)) {
+		t := l.times[name]
+		slices.Sort(t)
+		var sum time.Duration
+		for _, d := range t {
+			sum += d
+		}
+		fmt.Printf("%-16s %6d copies, mean %v, 99%% within %v, longest %v\n", name, len(t),
+			(sum / time.Duration(len(t))).Round(time.Microsecond), t[len(t)*99/100].Round(time.Microsecond),
+			t[len(t)-1].Round(time.Microsecond))
+	}
+	return nil
 }
 
 func list(s string) []string {
@@ -169,7 +193,11 @@ func (l *lab) run(in, out string) error {
 	}
 	jobs, order := make(chan *job, 64), make(chan *job, 256)
 	var wg sync.WaitGroup
-	for range runtime.NumCPU() {
+	workers := runtime.NumCPU()
+	if l.times != nil {
+		workers = 1
+	}
+	for range workers {
 		wg.Go(func() {
 			for j := range jobs {
 				var s sample
@@ -270,7 +298,10 @@ func (l *lab) sample(s *sample) ([]*result, error) {
 		if err != nil {
 			return nil, err
 		}
-		if want, err := driver.DetectHeaderRow(rows); err != nil || header != want {
+		start := time.Now()
+		want, err := driver.DetectHeaderRow(rows)
+		l.took("sq", start)
+		if err != nil || header != want {
 			return nil, fmt.Errorf("the copy of sq's rule says %t, and sq says %t (%w)", header, want, err)
 		}
 	}
@@ -327,7 +358,9 @@ func (l *lab) answer(r *result, ts tables) (err error) {
 	for _, m := range l.models {
 		header := base
 		if r.Asked || (m.Always && st != stageShort) {
+			start := time.Now()
 			p, err := m.score(rows, st, l.words)
+			l.took(m.Name, start)
 			if err != nil {
 				return err
 			}
@@ -347,6 +380,16 @@ func (l *lab) answer(r *result, ts tables) (err error) {
 		r.Top = trimmed(rows[:min(len(rows), 4)])
 	}
 	return nil
+}
+
+func (l *lab) took(name string, start time.Time) {
+	if l.times == nil {
+		return
+	}
+	d := time.Since(start)
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.times[name] = append(l.times[name], d)
 }
 
 // isTitle reports whether at most a quarter of a wide row is filled.

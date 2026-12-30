@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"hash/fnv"
 	"math"
 	"strings"
@@ -177,15 +178,15 @@ func columnFeatures(rows [][]string) []float32 {
 			continue
 		}
 		n++
-		m := maskShare(name, below)
-		w := wordShare(name, below)
+		m, nextM := maskShares(name, below)
+		w, nextW := wordShares(name, below)
 		sameMask += m
+		nextMask += nextM
 		words += w
+		nextWords += nextW
 		minMask, minWords = min(minMask, m), min(minWords, w)
 		lenDiff += lengthDiff(name, below)
 		if len(below) > 1 {
-			nextMask += maskShare(below[0], below[1:])
-			nextWords += wordShare(below[0], below[1:])
 			nextLen += lengthDiff(below[0], below[1:])
 		}
 		p, s := sharedEnds(below)
@@ -218,9 +219,26 @@ func columnFeatures(rows [][]string) []float32 {
 	}
 }
 
-// mask reduces a value to its pattern, such as "Aa 9" for "Main 42".
-func mask(s string) string {
-	var b strings.Builder
+// maskShares returns the share of the values below that have the name's pattern, and the share of the values
+// below the first of those that have that one's pattern.
+func maskShares(name string, below []string) (share, next float32) {
+	want := appendMask(nil, name)
+	wantNext := appendMask(nil, below[0])
+	var buf []byte
+	for i, v := range below {
+		buf = appendMask(buf[:0], v)
+		if bytes.Equal(buf, want) {
+			share++
+		}
+		if i > 0 && bytes.Equal(buf, wantNext) {
+			next++
+		}
+	}
+	return share / float32(len(below)), next / float32(max(len(below)-1, 1))
+}
+
+// appendMask reduces a value to its pattern, such as "Aa 9" for "Main 42".
+func appendMask(b []byte, s string) []byte {
 	var last rune
 	for _, r := range s {
 		switch {
@@ -232,47 +250,59 @@ func mask(s string) string {
 			r = 'a'
 		}
 		if r != last {
-			b.WriteRune(r)
+			b = utf8.AppendRune(b, r)
 			last = r
 		}
 	}
-	return b.String()
+	return b
 }
 
-func maskShare(name string, below []string) float32 {
-	want := mask(name)
-	var same float32
-	for _, v := range below {
-		if mask(v) == want {
-			same++
+// wordShares returns the share of the name's words that some value below has too, and the same for the
+// first value below and those below that.
+func wordShares(name string, below []string) (share, next float32) {
+	words, nextWords := map[string]int{}, map[string]int{} // how often each occurs
+	total, nextTotal := 0, 0
+	eachWord(nil, name, func(w []byte) { words[string(w)]++; total++ })
+	eachWord(nil, below[0], func(w []byte) { nextWords[string(w)]++; nextTotal++ })
+	hits, nextHits := 0, 0
+	// Counts each word once, by forgetting it when it's found.
+	find := func(m map[string]int, w []byte) int {
+		n := m[string(w)]
+		if n > 0 {
+			delete(m, string(w))
 		}
+		return n
 	}
-	return same / float32(len(below))
+	var buf []byte
+	for i, v := range below {
+		if len(words) == 0 && len(nextWords) == 0 {
+			break
+		}
+		buf = eachWord(buf, v, func(w []byte) {
+			hits += find(words, w)
+			if i > 0 {
+				nextHits += find(nextWords, w)
+			}
+		})
+	}
+	return float32(hits) / float32(max(total, 1)), float32(nextHits) / float32(max(nextTotal, 1))
 }
 
-func wordsOf(s string) []string {
-	return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
-}
-
-// wordShare is the share of the value's words that some value below has too.
-func wordShare(name string, below []string) float32 {
-	words := wordsOf(name)
-	if len(words) == 0 {
-		return 0
-	}
-	seen := map[string]bool{}
-	for _, v := range below {
-		for _, w := range wordsOf(v) {
-			seen[w] = true
+// eachWord calls f with every run of letters and digits, in lowercase. It returns its buffer to use again.
+func eachWord(buf []byte, s string, f func(word []byte)) []byte {
+	buf = buf[:0]
+	for _, r := range s {
+		if r = unicode.ToLower(r); unicode.IsLetter(r) || unicode.IsDigit(r) {
+			buf = utf8.AppendRune(buf, r)
+		} else if len(buf) > 0 {
+			f(buf)
+			buf = buf[:0]
 		}
 	}
-	var hit float32
-	for _, w := range words {
-		if seen[w] {
-			hit++
-		}
+	if len(buf) > 0 {
+		f(buf)
 	}
-	return hit / float32(len(words))
+	return buf[:0]
 }
 
 // lengthDiff is how unusual the value's length is for its column, from 0 to 1.
