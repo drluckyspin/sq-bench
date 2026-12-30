@@ -83,5 +83,12 @@ files of [fivethirtyeight](https://github.com/fivethirtyeight/data) and
 for the other copy. Of 4,170 files, `sq` misses 20 headers and reads data as a header 22 times. The model misses 5 and
 does it 11 times. With only the text columns of each file, `sq` gets 412 of 5,746 wrong, and the model 100.
 
+On the benchmark's Wiki files, which the model hasn't seen either, `sq` gets 1,098 of 84,944 answers wrong (1.29%) and
+the model 52 (0.06%): 1 header missed instead of 809, and 51 times data read as a header instead of 289.
+
+One rule in `sq` was added after the test, and isn't in the code here: names that are all percentages, such as `25%`
+and `50%`, over columns of plain numbers are a header. It keeps an Excel test in `sq` passing. It changed none of the
+576,765 answers on Data.gov, Wiki and both GitTables lists.
+
 An AI read the 389 files, twice and separately. The two agreed on every file, but they were the same model, so they
 can make the same mistakes. No person has checked the labels.

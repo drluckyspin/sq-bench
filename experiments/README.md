@@ -19,7 +19,8 @@ and breaks. Those were measured once.
    - Read consecutive years, such as `2001 | 2002 | 2003`, as names if the columns below aren't years.
    - Accept a blank first name over a column of row numbers. R and pandas write files like that.
 2. **Then add the `trees` model.** It passed the test that was [set in advance](#when-a-model-is-worth-shipping).
-   First fix its weak spot, below, and test the fix on new files.
+   First fix its weak spot, below, and test the fix on new files. **That's done:** [sq-model.md](sq-model.md) has the
+   model that came out of it, and its test on new files.
 3. **Don't relax the check for repeated names.** `sq` takes a name that also appears in its column as a sign of
    data. Relaxing that (`repeat-words`) more than halves the mistakes on Wiki, but adds mistakes on GitTables.
    It would have been tuned to one dataset.
