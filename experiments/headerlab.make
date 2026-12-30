@@ -24,6 +24,7 @@ headerlab: headerlab_deps headerlab_build
 	@$(LOGGER) log_separator
 	@$(LOGGER) log_info "Running every candidate on Wiki and GitTables"
 	@$(HEADERLAB_RUN) experiments/evaluate.py run
+	@$(HEADERLAB_RUN) experiments/evaluate.py check
 	@$(HEADERLAB_RUN) experiments/evaluate.py report
 	@$(LOGGER) log_success "Wrote experiments/results/"
 

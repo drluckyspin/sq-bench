@@ -1,6 +1,7 @@
 """Run every candidate on every dataset, and write the results.
 
     python experiments/evaluate.py run      # run the candidates. Needs `train.py` first.
+    python experiments/evaluate.py check    # does headerlab say the same as the real sq on every copy?
     python experiments/evaluate.py unread   # GitTables files that candidates disagree on and nobody has read
     python experiments/evaluate.py report   # write results/results.json and results/tables.md
 
@@ -20,6 +21,7 @@ from train import CANDIDATES, DATA, HERE, run_headerlab
 
 LABELS = HERE / "samples/gittables-labels.csv"
 RESULTS = HERE / "results"
+PUBLISHED = HERE.parent / "results-v0.60.1"   # the same sq version as in headerlab/go.mod
 RANDOM = 300
 # `base` is the last three together. The models build on it. `rules` is `base` and `repeat-words`.
 RULES = ["sq", "repeat-fill", "repeat-words", "commas", "money", "years", "index", "base", "rules"]
@@ -66,6 +68,28 @@ def run_dataset(name, flags):
 def answers(name):
     with open(DATA / (name + "-answers.jsonl")) as fh:
         return [json.loads(line) for line in fh]
+
+
+def check():
+    """Compare headerlab's copy of sq's rule with the published answers of the sq binary."""
+    for name, path in (("wiki", DATA / "wiki-answers.jsonl"), ("datagov", DATA / "datagov-all.jsonl")):
+        with gzip.open(PUBLISHED / name / "detections.jsonl.gz", "rt", encoding="utf-8") as fh:
+            real = {(r["id"], r["copy"] == "with_header"): r for r in map(json.loads, fh)}
+        with open(path) as fh:
+            ours = {(r["id"], r["copy"] == "header"): r for r in map(json.loads, fh)
+                    if r.get("view", "all") == "all"}
+        counts = Counter()
+        for k, r in real.items():
+            o = ours.get(k, {"error": "missing"})
+            if r["error"] or o.get("error"):
+                counts["both fail" if r["error"] and o.get("error") else
+                       "only sq fails" if r["error"] else "only headerlab fails"] += 1
+            else:
+                counts["same" if r["pred"] == o["answers"]["sq"] else "different"] += 1
+        print("%s: %s of %d copies" % (name, dict(counts), len(real)))
+        # Only sq sees CSV errors after the first records.
+        if counts["different"] or counts["only headerlab fails"] or len(real) != len(ours):
+            sys.exit("ERROR: headerlab doesn't match %s" % PUBLISHED.name)
 
 
 def read_labels(column="label"):
@@ -214,7 +238,8 @@ def tables(out):
               % (format(g["files"], ","), format(g["differ"], ",")),
               "",
               "| Candidate | Headers missed | Data read as header | Same, first rows removed "
-              "| Wrong | Fewer errors than `%s` (95%% interval) |" % g["best_rules"], "|---|---|---|---|---|---|"]
+              "| Wrong | Fewer errors than `%s` (95%% interval) |" % g["best_rules"],
+              "|---|---|---|---|---|---|"]
     for n, c in g["candidates"].items():
         lines.append("| %s | %d | %d | %d | %.2f%% | %.0f%% (%.0f to %.0f) |" % (
             n, c["headers_missed"], c["data_read_as_header"], c["stripped_read_as_header"],
@@ -223,12 +248,13 @@ def tables(out):
               "\"Wrong\" adds an estimate of the mistakes that all candidates share: %d in the random %d "
               "files that were read, so about %.0f in all."
               % (g["shared_errors_in_random"], sum(g["random"].values()), g["shared_errors_estimate"]), "",
-              "`trees` makes %.0f%% fewer errors than `shape` (%.0f to %.0f)." % tuple(g["trees_against_shape"]), ""]
+              "`trees` makes %.0f%% fewer errors than `shape` (%.0f to %.0f)."
+              % tuple(g["trees_against_shape"]), ""]
     return "\n".join(lines)
 
 
 if __name__ == "__main__":
-    commands = dict(run=run, unread=unread, report=report)
+    commands = dict(run=run, check=check, unread=unread, report=report)
     if len(sys.argv) < 2 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]]()
