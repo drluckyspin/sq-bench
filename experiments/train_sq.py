@@ -139,7 +139,7 @@ def main():
     final, columns = fit(asks, FOLDS)
     path = HERE / "models/sq.json"
     path.write_text(json.dumps(dict(
-        name="sq", features=["sq", "names"], threshold=THRESHOLD, always=True, keep=KEEP, names=lists[-1],
+        name="sq-model", features=["sq", "names"], threshold=THRESHOLD, always=True, keep=KEEP, names=lists[-1],
         **final.export()), separators=(",", ":")) + "\n")
     (HERE / "results/sq-crossval.json").write_text(json.dumps(
         dict(threshold=THRESHOLD, bytes=path.stat().st_size, words=len(lists[-1]), by_length=counts)) + "\n")
@@ -148,7 +148,7 @@ def main():
     keys = [(r["id"], r["view"], r["copy"], r["limit"]) for r, a in zip(cases, asks, strict=True) if a]
     want = dict(zip(keys, final.predict(x[asks][:, columns]), strict=True))
     got = run_headerlab("datagov-check", DATA / "check.jsonl", *LIMITS, "-models", path)
-    off = [abs(want[k] - r["scores"]["sq"]) for r in got if r.get("scores")
+    off = [abs(want[k] - r["scores"]["sq-model"]) for r in got if r.get("scores")
            and (k := (r["id"], r["view"], r["copy"], r["limit"])) in want]
     if not off or max(off) > 1e-3:
         raise SystemExit("ERROR: headerlab's scores differ from those in training")
