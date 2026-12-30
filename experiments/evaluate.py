@@ -1,9 +1,11 @@
 """Run every candidate on every dataset, and write the results.
 
-    python experiments/evaluate.py run      # run the candidates. Needs `train.py` first.
-    python experiments/evaluate.py check    # does headerlab say the same as the real sq on every copy?
-    python experiments/evaluate.py unread   # GitTables files that candidates disagree on and nobody has read
-    python experiments/evaluate.py report   # write results/results.json and results/tables.md
+Run it with .venv-headerlab/bin/python, which `make headerlab` creates:
+
+    experiments/evaluate.py run      # run the candidates. Needs `train.py` first.
+    experiments/evaluate.py check    # does headerlab say the same as the real sq on every copy?
+    experiments/evaluate.py unread   # GitTables files that candidates disagree on and nobody has read
+    experiments/evaluate.py report   # write results/results.json and results/tables.md
 
 GitTables doesn't say which files have a header, so people (or an AI) have to read them. That's done for a
 random 300, and for every file that the candidates disagree on. `unread` doesn't show who said what.
@@ -64,7 +66,8 @@ def run_dataset(name, flags):
         for r in rows:
             keep = {k: r[k] for k in ("id", "copy", "error", "title", "stage", "asked", "answers") if k in r}
             fh.write(json.dumps(keep, ensure_ascii=False) + "\n")
-    print("%s: ran %d candidates on %d copies" % (name, len(RULES) + len(MODELS), len(rows)), flush=True)
+    ran = len(RULES) + len(MODELS if top else in_go)
+    print("%s: ran %d candidates on %d copies" % (name, ran, len(rows)), flush=True)
 
 
 def answers(name):
@@ -155,7 +158,8 @@ def score_gittables():
     files = usable_files()
     missing = [i for i in to_read(files) if i not in labels]
     if missing:
-        sys.exit("ERROR: %d files haven't been read. Run `evaluate.py unread`." % len(missing))
+        sys.exit("ERROR: %d files haven't been read. List them with:\n"
+                 "       .venv-headerlab/bin/python experiments/evaluate.py unread" % len(missing))
     names = RULES + MODELS
     cut = {r["id"]: r for r in answers("gittables") if r["copy"] == "data"}
     unclear = {i for i in to_read(files) if labels[i] == "unclear"}

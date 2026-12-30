@@ -129,8 +129,12 @@ digits could differ.
 
 Data.gov files change and disappear, so on newly downloaded ones the models can come out a little different. They
 can then disagree on GitTables files that nobody has read. `make headerlab` stops there and says how many. To
-finish, list them with `evaluate.py unread`, add a label for each to
-[samples/gittables-labels.csv](samples/gittables-labels.csv), and run `evaluate.py report`.
+finish, add a label for each to [samples/gittables-labels.csv](samples/gittables-labels.csv):
+
+```bash
+.venv-headerlab/bin/python experiments/evaluate.py unread   # list the files
+.venv-headerlab/bin/python experiments/evaluate.py report   # after labeling them, write the results
+```
 
 | Path | What it does |
 |---|---|

@@ -1,6 +1,6 @@
 """Train the candidate models on Data.gov, and measure them on publishers that they weren't trained on.
 
-    python experiments/train.py
+    .venv-headerlab/bin/python experiments/train.py
 
 Go writes the features (see headerlab/features.go and headerlab/wordvec.go), and this only finds the
 weights. It writes experiments/models/*.json, which headerlab can run, and results/crossval.json.
@@ -124,7 +124,18 @@ def minilm_features(cases):
         with open(part, "wb") as fh:
             np.save(fh, embeddings.table_features(tops, embeddings.MiniLM()))
         part.rename(path)
+        for old in DATA.glob("datagov-minilm*.npy"):
+            if old != path:
+                old.unlink()
     return np.load(path)
+
+
+def check_word_vectors(rows, features):
+    """headerlab reads the word vectors with its own code, so compare that with the tokenizers library."""
+    worst = np.abs(features - embeddings.table_features(rows, embeddings.Potion())).max()
+    if worst > 1e-3:
+        sys.exit("ERROR: headerlab's word vectors differ by up to %g" % worst)
+    print("headerlab gives the same word vectors on %d copies, within %.1g" % (len(rows), worst), flush=True)
 
 
 def write_check_sample():
@@ -144,6 +155,8 @@ def main():
     minilm[asked] = minilm_features([r for r in cases if r.get("asked")])
     start = np.cumsum([0, *SIZES.values()])
     columns = {s: (table, start[i], start[i + 1]) for i, s in enumerate(sets)}
+    check_word_vectors([r["top"] for r in cases if r.get("asked")],
+                       table[asked, columns["similar"][1]:columns["vectors"][2]])
     columns |= {"minilm-similar": (minilm, 0, 6), "minilm-vectors": (minilm, 6, 774)}
 
     truth = np.array([r["copy"] == "header" for r in cases])
@@ -207,8 +220,10 @@ def main():
                               "-vectors", embeddings.MODELS / "potion-base-2M")
         want = {key(cases[i]): p for i, p in zip(np.flatnonzero(use), final.predict(x), strict=True)}
         got = [(want[key(r)], r["scores"][name]) for r in check if r.get("scores") and key(r) in want]
+        if not got:
+            sys.exit("ERROR: headerlab gave no scores for %s, so they can't be checked" % name)
         worst = max(abs(a - b) for a, b in got)
-        if not got or worst > 1e-3:
+        if worst > 1e-3:
             sys.exit("ERROR: headerlab's scores for %s differ by up to %g" % (name, worst))
         print("%16s headerlab gives the same scores on %d copies, within %.1g" % ("", len(got), worst))
 

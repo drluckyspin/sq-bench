@@ -1,6 +1,6 @@
 """The two public embedding models that some candidates use.
 
-    python experiments/embeddings.py   # download them and check their checksums
+    .venv-headerlab/bin/python experiments/embeddings.py   # download them and check their checksums
 """
 import hashlib
 import sys
@@ -32,16 +32,19 @@ def fetch():
     for name, (repo, revision, files) in FILES.items():
         for file, sha in files.items():
             path = MODELS / name / Path(file).name
-            if not path.exists():
+            new = not path.exists()
+            if new:
                 r = requests.get(HOST % (repo, revision, file), timeout=300)
                 r.raise_for_status()
+            data = r.content if new else path.read_bytes()
+            got = hashlib.sha256(data).hexdigest()
+            if got != sha:
+                sys.exit("ERROR: %s has the checksum %s, not %s" % (path.name if new else path, got, sha))
+            if new:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 part = path.with_name(path.name + ".part")
-                part.write_bytes(r.content)
+                part.write_bytes(data)
                 part.rename(path)
-            got = hashlib.sha256(path.read_bytes()).hexdigest()
-            if got != sha:
-                sys.exit("ERROR: %s has the checksum %s, not %s" % (path, got, sha))
             print("%s: %.1f MB" % (path, path.stat().st_size / 1e6), flush=True)
 
 

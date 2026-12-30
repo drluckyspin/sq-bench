@@ -1,7 +1,9 @@
 """GitTables, for testing on files that no rule or model was made with.
 
-    python experiments/gittables.py fetch   # download it and check every file against its checksum
-    python experiments/gittables.py draw    # pick new files. Only needed to make another sample.
+Run it with .venv-headerlab/bin/python, which `make headerlab` creates:
+
+    experiments/gittables.py fetch   # download it and check every file against its checksum
+    experiments/gittables.py draw    # pick new files. Only needed to make another sample.
 
 GitTables 1M has CSV files from GitHub repositories with an open license, sorted by topic. It's CC0:
 https://zenodo.org/records/6515973. The sample is from the topics with archives of up to 60 MB, because
