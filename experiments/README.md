@@ -62,8 +62,8 @@ copies and breaks 32.
 | Settings with one entry per row, read as a header | `PillarName, Environment` | `NSDPIndicatorID, ENV 1.3.3` |
 
 The weak spot is 11 of the 21 broken files. The likely fix is to keep `sq`'s answer when a text name sits over
-numbers. It isn't tested here, because the idea came from the GitTables mistakes, so testing it on the same files
-would prove nothing. It needs [new files](#test-on-new-files).
+numbers. The model in [sq-model.md](sq-model.md) doesn't do that. On new files, it misses 5 of the 1,521 headers
+that `sq` finds because a name doesn't fit the numbers below it.
 
 ## How it's tested
 
