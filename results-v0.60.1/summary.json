@@ -1,0 +1,42 @@
+{
+  "wiki": {
+    "sq": {
+      "TP": 41663,
+      "FP": 288,
+      "TN": 42184,
+      "FN": 809,
+      "Err": 0,
+      "median_ms": 173.9
+    }
+  },
+  "wiki_all_string": {
+    "sq": {
+      "TP": 15594,
+      "FP": 186,
+      "TN": 16217,
+      "FN": 809,
+      "Err": 0,
+      "median_ms": 173.2
+    }
+  },
+  "datagov": {
+    "sq": {
+      "TP": 8225,
+      "FP": 72,
+      "TN": 8353,
+      "FN": 186,
+      "Err": 176,
+      "median_ms": 172.9
+    }
+  },
+  "datagov_all_string": {
+    "sq": {
+      "TP": 539,
+      "FP": 31,
+      "TN": 535,
+      "FN": 26,
+      "Err": 23,
+      "median_ms": 149.2
+    }
+  }
+}

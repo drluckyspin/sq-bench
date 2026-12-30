@@ -1,0 +1,401 @@
+2026-12-30 04:07:16+0000  sq v0.60.1, results in /agent/repos/tmp-f8dd92cd0e1772e2/runs/v0.60.1
+
+2026-12-30 04:07:16+0000  ==> Step 1/6: Selftest
+1. unit checks
+  ok   excel column names
+  ok   multi-line quoted field counted as one record
+  ok   dropping 3 records keeps raw bytes intact
+2. detector checks
+  ok   sq on numeric_header.csv -> True (err=None)
+  ok   duckdb runs on numeric_header.csv -> True
+  ok   python runs on numeric_header.csv -> True 
+  ok   sq on numeric_noheader.csv -> False (err=None)
+  ok   duckdb runs on numeric_noheader.csv -> False
+  ok   python runs on numeric_noheader.csv -> False 
+  ok   sq on multiline.csv -> True (err=None)
+  ok   duckdb runs on multiline.csv -> True
+  ok   python runs on multiline.csv -> True 
+3. end-to-end smoke run
+  ok   python -m bench.make_pairs
+  ok   python -m bench.run_detect
+  ok   python -m bench.score
+  ok   REPORT.md produced
+
+Selftest passed.
+2026-12-30 04:07:20+0000  Finished step 1/6 in 3s
+
+2026-12-30 04:07:20+0000  ==> Step 2/6: Fetching wiki
+2026-12-30 04:07:20+0000  Already downloaded: /agent/repos/tmp-f8dd92cd0e1772e2/data/wiki/wikidbs_10k.zip
+2026-12-30 04:07:23+0000  Checksum OK
+2026-12-30 04:07:25+0000  Found 42472 CSV files
+2026-12-30 04:07:29+0000  Wrote /agent/repos/tmp-f8dd92cd0e1772e2/data/wiki/manifest.csv
+2026-12-30 04:07:29+0000  Finished step 2/6 in 9s
+
+2026-12-30 04:07:29+0000  ==> Step 3/6: Fetching datagov
+2026-12-30 04:08:04+0000  Downloading 0 (already attempted: 8506)
+2026-12-30 04:08:05+0000  Fetch status counts: {'ok': 6497, 'ok_truncated': 1994, 'ok_truncated_midrecord': 15}
+2026-12-30 04:08:05+0000  Pinned sample: 8506 files, 8506 unchanged, 0 changed since, 0 no longer usable
+2026-12-30 04:08:05+0000  Finished step 3/6 in 35s
+
+2026-12-30 04:08:05+0000  ==> Step 4/6: Building labeled pairs
+2026-12-30 04:08:05+0000  [wiki] building labeled copies from 42472 files
+2026-12-30 04:08:20+0000  [wiki] 32887 / 42472 files (77.4%), 2192.4/s, elapsed 15s, ETA 4s
+2026-12-30 04:08:25+0000  [wiki] 42472 / 42472 files (100.0%), 2163.5/s, elapsed 19s
+2026-12-30 04:08:25+0000  [wiki] files: 42472 usable, skipped: none -> 84944 labeled copies
+2026-12-30 04:08:25+0000  [datagov] building labeled copies from 8506 files
+2026-12-30 04:08:40+0000  [datagov] 589 / 8506 files (6.9%), 39.1/s, elapsed 15s, ETA 3m22s
+2026-12-30 04:08:55+0000  [datagov] 1142 / 8506 files (13.4%), 37.9/s, elapsed 30s, ETA 3m14s
+2026-12-30 04:09:10+0000  [datagov] 1613 / 8506 files (19.0%), 35.7/s, elapsed 45s, ETA 3m13s
+2026-12-30 04:09:25+0000  [datagov] 2073 / 8506 files (24.4%), 34.4/s, elapsed 1m00s, ETA 3m06s
+2026-12-30 04:09:40+0000  [datagov] 2532 / 8506 files (29.8%), 33.7/s, elapsed 1m15s, ETA 2m57s
+2026-12-30 04:09:55+0000  [datagov] 3062 / 8506 files (36.0%), 33.9/s, elapsed 1m30s, ETA 2m40s
+2026-12-30 04:10:10+0000  [datagov] 3645 / 8506 files (42.9%), 34.6/s, elapsed 1m45s, ETA 2m20s
+2026-12-30 04:10:25+0000  [datagov] 4149 / 8506 files (48.8%), 34.5/s, elapsed 2m00s, ETA 2m06s
+2026-12-30 04:10:40+0000  [datagov] 4627 / 8506 files (54.4%), 34.2/s, elapsed 2m15s, ETA 1m53s
+2026-12-30 04:10:55+0000  [datagov] 5129 / 8506 files (60.3%), 34.1/s, elapsed 2m30s, ETA 1m39s
+2026-12-30 04:11:10+0000  [datagov] 5620 / 8506 files (66.1%), 34.0/s, elapsed 2m45s, ETA 1m24s
+2026-12-30 04:11:25+0000  [datagov] 6069 / 8506 files (71.3%), 33.6/s, elapsed 3m00s, ETA 1m12s
+2026-12-30 04:11:40+0000  [datagov] 6613 / 8506 files (77.7%), 33.8/s, elapsed 3m15s, ETA 55s
+2026-12-30 04:11:56+0000  [datagov] 7070 / 8506 files (83.1%), 33.6/s, elapsed 3m30s, ETA 42s
+2026-12-30 04:12:11+0000  [datagov] 7587 / 8506 files (89.2%), 33.6/s, elapsed 3m45s, ETA 27s
+2026-12-30 04:12:26+0000  [datagov] 8100 / 8506 files (95.2%), 33.7/s, elapsed 4m00s, ETA 12s
+2026-12-30 04:12:38+0000  [datagov] 8506 / 8506 files (100.0%), 33.6/s, elapsed 4m12s
+2026-12-30 04:12:38+0000  [datagov] files: 8506 usable, skipped: none -> 17012 labeled copies
+2026-12-30 04:12:38+0000  Finished step 4/6 in 4m33s
+
+2026-12-30 04:12:38+0000  ==> Step 5/6: Running detectors
+2026-12-30 04:12:39+0000  Versions: {"sq": "v0.60.1", "sq_sha256": "521354497ffba04f4413b4ae6ed277bffd993990426ccd09c24a169f1356f206", "duckdb": "2.0.1", "python": "3.12.3", "platform": "Linux-6.12.120+-x86_64-with-glibc2.39", "harness": "367d5f5", "settings": {"DATASETS": "wiki datagov", "METHODS": "sq", "WIKI_LIMIT": "0", "DATAGOV_N": "10000", "DATAGOV_SAMPLE": "samples/datagov-2026-12.csv", "SQ_TIMEOUT": "60"}}
+2026-12-30 04:12:39+0000  [wiki] 84944 copies, 84944 need work, methods=sq, jobs=4
+2026-12-30 04:12:54+0000  [wiki] 529 / 84944 copies (0.6%), 35.2/s, elapsed 15s, ETA 39m57s
+2026-12-30 04:13:09+0000  [wiki] 1057 / 84944 copies (1.2%), 35.2/s, elapsed 30s, ETA 39m43s
+2026-12-30 04:13:24+0000  [wiki] 1569 / 84944 copies (1.8%), 34.6/s, elapsed 45s, ETA 40m10s
+2026-12-30 04:13:39+0000  [wiki] 1953 / 84944 copies (2.3%), 32.3/s, elapsed 1m00s, ETA 42m50s
+2026-12-30 04:13:55+0000  [wiki] 2337 / 84944 copies (2.8%), 30.9/s, elapsed 1m15s, ETA 44m33s
+2026-12-30 04:14:10+0000  [wiki] 2753 / 84944 copies (3.2%), 30.3/s, elapsed 1m30s, ETA 45m08s
+2026-12-30 04:14:25+0000  [wiki] 3177 / 84944 copies (3.7%), 30.0/s, elapsed 1m45s, ETA 45m23s
+2026-12-30 04:14:40+0000  [wiki] 3569 / 84944 copies (4.2%), 29.5/s, elapsed 2m00s, ETA 45m56s
+2026-12-30 04:14:55+0000  [wiki] 3961 / 84944 copies (4.7%), 29.0/s, elapsed 2m16s, ETA 46m28s
+2026-12-30 04:15:11+0000  [wiki] 4313 / 84944 copies (5.1%), 28.4/s, elapsed 2m31s, ETA 47m19s
+2026-12-30 04:15:26+0000  [wiki] 4649 / 84944 copies (5.5%), 27.8/s, elapsed 2m47s, ETA 48m07s
+2026-12-30 04:15:41+0000  [wiki] 4993 / 84944 copies (5.9%), 27.4/s, elapsed 3m02s, ETA 48m40s
+2026-12-30 04:15:57+0000  [wiki] 5329 / 84944 copies (6.3%), 27.0/s, elapsed 3m17s, ETA 49m11s
+2026-12-30 04:16:12+0000  [wiki] 5681 / 84944 copies (6.7%), 26.7/s, elapsed 3m32s, ETA 49m31s
+2026-12-30 04:16:27+0000  [wiki] 6033 / 84944 copies (7.1%), 26.4/s, elapsed 3m48s, ETA 49m44s
+2026-12-30 04:16:42+0000  [wiki] 6385 / 84944 copies (7.5%), 26.2/s, elapsed 4m03s, ETA 49m55s
+2026-12-30 04:16:58+0000  [wiki] 6737 / 84944 copies (7.9%), 26.0/s, elapsed 4m18s, ETA 50m03s
+2026-12-30 04:17:13+0000  [wiki] 7097 / 84944 copies (8.4%), 25.9/s, elapsed 4m33s, ETA 50m04s
+2026-12-30 04:17:28+0000  [wiki] 7449 / 84944 copies (8.8%), 25.7/s, elapsed 4m49s, ETA 50m09s
+2026-12-30 04:17:44+0000  [wiki] 7801 / 84944 copies (9.2%), 25.6/s, elapsed 5m04s, ETA 50m15s
+2026-12-30 04:17:59+0000  [wiki] 8153 / 84944 copies (9.6%), 25.5/s, elapsed 5m20s, ETA 50m16s
+2026-12-30 04:18:14+0000  [wiki] 8505 / 84944 copies (10.0%), 25.4/s, elapsed 5m35s, ETA 50m14s
+2026-12-30 04:18:29+0000  [wiki] 8857 / 84944 copies (10.4%), 25.3/s, elapsed 5m50s, ETA 50m11s
+2026-12-30 04:18:45+0000  [wiki] 9201 / 84944 copies (10.8%), 25.2/s, elapsed 6m05s, ETA 50m10s
+2026-12-30 04:19:00+0000  [wiki] 9537 / 84944 copies (11.2%), 25.0/s, elapsed 6m20s, ETA 50m10s
+2026-12-30 04:19:16+0000  [wiki] 9889 / 84944 copies (11.6%), 24.9/s, elapsed 6m36s, ETA 50m11s
+2026-12-30 04:19:31+0000  [wiki] 10265 / 84944 copies (12.1%), 24.9/s, elapsed 6m51s, ETA 49m56s
+2026-12-30 04:19:46+0000  [wiki] 10609 / 84944 copies (12.5%), 24.8/s, elapsed 7m06s, ETA 49m51s
+2026-12-30 04:20:01+0000  [wiki] 10961 / 84944 copies (12.9%), 24.8/s, elapsed 7m22s, ETA 49m44s
+2026-12-30 04:20:16+0000  [wiki] 11313 / 84944 copies (13.3%), 24.7/s, elapsed 7m37s, ETA 49m37s
+2026-12-30 04:20:32+0000  [wiki] 11681 / 84944 copies (13.8%), 24.7/s, elapsed 7m52s, ETA 49m25s
+2026-12-30 04:20:47+0000  [wiki] 12041 / 84944 copies (14.2%), 24.7/s, elapsed 8m07s, ETA 49m14s
+2026-12-30 04:21:02+0000  [wiki] 12385 / 84944 copies (14.6%), 24.6/s, elapsed 8m23s, ETA 49m07s
+2026-12-30 04:21:17+0000  [wiki] 12801 / 84944 copies (15.1%), 24.7/s, elapsed 8m38s, ETA 48m40s
+2026-12-30 04:21:32+0000  [wiki] 13217 / 84944 copies (15.6%), 24.8/s, elapsed 8m53s, ETA 48m13s
+2026-12-30 04:21:47+0000  [wiki] 13561 / 84944 copies (16.0%), 24.7/s, elapsed 9m08s, ETA 48m07s
+2026-12-30 04:22:03+0000  [wiki] 13921 / 84944 copies (16.4%), 24.7/s, elapsed 9m23s, ETA 47m55s
+2026-12-30 04:22:18+0000  [wiki] 14281 / 84944 copies (16.8%), 24.7/s, elapsed 9m39s, ETA 47m45s
+2026-12-30 04:22:33+0000  [wiki] 14633 / 84944 copies (17.2%), 24.6/s, elapsed 9m54s, ETA 47m35s
+2026-12-30 04:22:49+0000  [wiki] 14985 / 84944 copies (17.6%), 24.6/s, elapsed 10m09s, ETA 47m25s
+2026-12-30 04:23:04+0000  [wiki] 15393 / 84944 copies (18.1%), 24.6/s, elapsed 10m24s, ETA 47m03s
+2026-12-30 04:23:19+0000  [wiki] 15881 / 84944 copies (18.7%), 24.8/s, elapsed 10m40s, ETA 46m23s
+2026-12-30 04:23:34+0000  [wiki] 16401 / 84944 copies (19.3%), 25.0/s, elapsed 10m55s, ETA 45m38s
+2026-12-30 04:23:49+0000  [wiki] 16953 / 84944 copies (20.0%), 25.3/s, elapsed 11m10s, ETA 44m49s
+2026-12-30 04:24:05+0000  [wiki] 17465 / 84944 copies (20.6%), 25.5/s, elapsed 11m25s, ETA 44m09s
+2026-12-30 04:24:20+0000  [wiki] 17913 / 84944 copies (21.1%), 25.5/s, elapsed 11m41s, ETA 43m43s
+2026-12-30 04:24:35+0000  [wiki] 18241 / 84944 copies (21.5%), 25.5/s, elapsed 11m56s, ETA 43m39s
+2026-12-30 04:24:51+0000  [wiki] 18561 / 84944 copies (21.9%), 25.4/s, elapsed 12m11s, ETA 43m36s
+2026-12-30 04:25:06+0000  [wiki] 18881 / 84944 copies (22.2%), 25.3/s, elapsed 12m26s, ETA 43m32s
+2026-12-30 04:25:21+0000  [wiki] 19201 / 84944 copies (22.6%), 25.2/s, elapsed 12m41s, ETA 43m28s
+2026-12-30 04:25:36+0000  [wiki] 19521 / 84944 copies (23.0%), 25.1/s, elapsed 12m57s, ETA 43m24s
+2026-12-30 04:25:51+0000  [wiki] 19841 / 84944 copies (23.4%), 25.0/s, elapsed 13m12s, ETA 43m19s
+2026-12-30 04:26:06+0000  [wiki] 20161 / 84944 copies (23.7%), 25.0/s, elapsed 13m27s, ETA 43m14s
+2026-12-30 04:26:22+0000  [wiki] 20481 / 84944 copies (24.1%), 24.9/s, elapsed 13m42s, ETA 43m09s
+2026-12-30 04:26:37+0000  [wiki] 20857 / 84944 copies (24.6%), 24.9/s, elapsed 13m57s, ETA 42m53s
+2026-12-30 04:26:52+0000  [wiki] 21401 / 84944 copies (25.2%), 25.1/s, elapsed 14m12s, ETA 42m11s
+2026-12-30 04:27:07+0000  [wiki] 21857 / 84944 copies (25.7%), 25.2/s, elapsed 14m28s, ETA 41m45s
+2026-12-30 04:27:22+0000  [wiki] 22193 / 84944 copies (26.1%), 25.1/s, elapsed 14m43s, ETA 41m37s
+2026-12-30 04:27:38+0000  [wiki] 22545 / 84944 copies (26.5%), 25.1/s, elapsed 14m58s, ETA 41m27s
+2026-12-30 04:27:53+0000  [wiki] 22889 / 84944 copies (26.9%), 25.0/s, elapsed 15m13s, ETA 41m17s
+2026-12-30 04:28:08+0000  [wiki] 23217 / 84944 copies (27.3%), 25.0/s, elapsed 15m29s, ETA 41m10s
+2026-12-30 04:28:23+0000  [wiki] 23545 / 84944 copies (27.7%), 24.9/s, elapsed 15m44s, ETA 41m02s
+2026-12-30 04:28:38+0000  [wiki] 23873 / 84944 copies (28.1%), 24.9/s, elapsed 15m59s, ETA 40m53s
+2026-12-30 04:28:53+0000  [wiki] 24337 / 84944 copies (28.7%), 25.0/s, elapsed 16m14s, ETA 40m26s
+2026-12-30 04:29:08+0000  [wiki] 24809 / 84944 copies (29.2%), 25.1/s, elapsed 16m29s, ETA 39m58s
+2026-12-30 04:29:24+0000  [wiki] 25145 / 84944 copies (29.6%), 25.0/s, elapsed 16m44s, ETA 39m49s
+2026-12-30 04:29:40+0000  [wiki] 25489 / 84944 copies (30.0%), 25.0/s, elapsed 17m00s, ETA 39m40s
+2026-12-30 04:29:55+0000  [wiki] 25825 / 84944 copies (30.4%), 24.9/s, elapsed 17m16s, ETA 39m32s
+2026-12-30 04:30:10+0000  [wiki] 26145 / 84944 copies (30.8%), 24.9/s, elapsed 17m31s, ETA 39m24s
+2026-12-30 04:30:25+0000  [wiki] 26481 / 84944 copies (31.2%), 24.8/s, elapsed 17m46s, ETA 39m14s
+2026-12-30 04:30:41+0000  [wiki] 26817 / 84944 copies (31.6%), 24.8/s, elapsed 18m01s, ETA 39m04s
+2026-12-30 04:30:56+0000  [wiki] 27289 / 84944 copies (32.1%), 24.9/s, elapsed 18m16s, ETA 38m37s
+2026-12-30 04:31:11+0000  [wiki] 27633 / 84944 copies (32.5%), 24.8/s, elapsed 18m32s, ETA 38m26s
+2026-12-30 04:31:26+0000  [wiki] 27953 / 84944 copies (32.9%), 24.8/s, elapsed 18m47s, ETA 38m17s
+2026-12-30 04:31:41+0000  [wiki] 28313 / 84944 copies (33.3%), 24.8/s, elapsed 19m02s, ETA 38m04s
+2026-12-30 04:31:56+0000  [wiki] 28857 / 84944 copies (34.0%), 24.9/s, elapsed 19m17s, ETA 37m29s
+2026-12-30 04:32:12+0000  [wiki] 29401 / 84944 copies (34.6%), 25.1/s, elapsed 19m33s, ETA 36m56s
+2026-12-30 04:32:27+0000  [wiki] 29785 / 84944 copies (35.1%), 25.1/s, elapsed 19m48s, ETA 36m41s
+2026-12-30 04:32:43+0000  [wiki] 30121 / 84944 copies (35.5%), 25.0/s, elapsed 20m03s, ETA 36m30s
+2026-12-30 04:32:58+0000  [wiki] 30457 / 84944 copies (35.9%), 25.0/s, elapsed 20m18s, ETA 36m20s
+2026-12-30 04:33:13+0000  [wiki] 30793 / 84944 copies (36.3%), 25.0/s, elapsed 20m34s, ETA 36m10s
+2026-12-30 04:33:28+0000  [wiki] 31137 / 84944 copies (36.7%), 24.9/s, elapsed 20m49s, ETA 35m59s
+2026-12-30 04:33:44+0000  [wiki] 31473 / 84944 copies (37.1%), 24.9/s, elapsed 21m04s, ETA 35m48s
+2026-12-30 04:33:59+0000  [wiki] 31817 / 84944 copies (37.5%), 24.9/s, elapsed 21m20s, ETA 35m37s
+2026-12-30 04:34:14+0000  [wiki] 32161 / 84944 copies (37.9%), 24.8/s, elapsed 21m35s, ETA 35m26s
+2026-12-30 04:34:30+0000  [wiki] 32505 / 84944 copies (38.3%), 24.8/s, elapsed 21m50s, ETA 35m14s
+2026-12-30 04:34:45+0000  [wiki] 32833 / 84944 copies (38.7%), 24.8/s, elapsed 22m05s, ETA 35m04s
+2026-12-30 04:35:00+0000  [wiki] 33169 / 84944 copies (39.0%), 24.7/s, elapsed 22m20s, ETA 34m52s
+2026-12-30 04:35:15+0000  [wiki] 33505 / 84944 copies (39.4%), 24.7/s, elapsed 22m35s, ETA 34m41s
+2026-12-30 04:35:30+0000  [wiki] 33841 / 84944 copies (39.8%), 24.7/s, elapsed 22m50s, ETA 34m30s
+2026-12-30 04:35:45+0000  [wiki] 34177 / 84944 copies (40.2%), 24.7/s, elapsed 23m06s, ETA 34m19s
+2026-12-30 04:36:00+0000  [wiki] 34521 / 84944 copies (40.6%), 24.6/s, elapsed 23m21s, ETA 34m06s
+2026-12-30 04:36:15+0000  [wiki] 34929 / 84944 copies (41.1%), 24.7/s, elapsed 23m36s, ETA 33m48s
+2026-12-30 04:36:31+0000  [wiki] 35353 / 84944 copies (41.6%), 24.7/s, elapsed 23m51s, ETA 33m28s
+2026-12-30 04:36:46+0000  [wiki] 35681 / 84944 copies (42.0%), 24.7/s, elapsed 24m06s, ETA 33m17s
+2026-12-30 04:37:01+0000  [wiki] 36113 / 84944 copies (42.5%), 24.7/s, elapsed 24m22s, ETA 32m56s
+2026-12-30 04:37:16+0000  [wiki] 36545 / 84944 copies (43.0%), 24.7/s, elapsed 24m37s, ETA 32m36s
+2026-12-30 04:37:31+0000  [wiki] 37049 / 84944 copies (43.6%), 24.8/s, elapsed 24m52s, ETA 32m09s
+2026-12-30 04:37:46+0000  [wiki] 37585 / 84944 copies (44.2%), 24.9/s, elapsed 25m07s, ETA 31m39s
+2026-12-30 04:38:01+0000  [wiki] 38129 / 84944 copies (44.9%), 25.0/s, elapsed 25m22s, ETA 31m09s
+2026-12-30 04:38:17+0000  [wiki] 38625 / 84944 copies (45.5%), 25.1/s, elapsed 25m37s, ETA 30m43s
+2026-12-30 04:38:32+0000  [wiki] 39041 / 84944 copies (46.0%), 25.1/s, elapsed 25m52s, ETA 30m25s
+2026-12-30 04:38:47+0000  [wiki] 39377 / 84944 copies (46.4%), 25.1/s, elapsed 26m08s, ETA 30m14s
+2026-12-30 04:39:02+0000  [wiki] 39665 / 84944 copies (46.7%), 25.0/s, elapsed 26m23s, ETA 30m07s
+2026-12-30 04:39:18+0000  [wiki] 39953 / 84944 copies (47.0%), 25.0/s, elapsed 26m38s, ETA 30m00s
+2026-12-30 04:39:33+0000  [wiki] 40257 / 84944 copies (47.4%), 24.9/s, elapsed 26m54s, ETA 29m51s
+2026-12-30 04:39:48+0000  [wiki] 40561 / 84944 copies (47.8%), 24.9/s, elapsed 27m09s, ETA 29m42s
+2026-12-30 04:40:03+0000  [wiki] 40897 / 84944 copies (48.1%), 24.9/s, elapsed 27m24s, ETA 29m31s
+2026-12-30 04:40:19+0000  [wiki] 41233 / 84944 copies (48.5%), 24.8/s, elapsed 27m40s, ETA 29m19s
+2026-12-30 04:40:34+0000  [wiki] 41577 / 84944 copies (48.9%), 24.8/s, elapsed 27m55s, ETA 29m07s
+2026-12-30 04:40:49+0000  [wiki] 41905 / 84944 copies (49.3%), 24.8/s, elapsed 28m10s, ETA 28m56s
+2026-12-30 04:41:06+0000  [wiki] 42209 / 84944 copies (49.7%), 24.7/s, elapsed 28m26s, ETA 28m48s
+2026-12-30 04:41:22+0000  [wiki] 42497 / 84944 copies (50.0%), 24.7/s, elapsed 28m43s, ETA 28m41s
+2026-12-30 04:41:38+0000  [wiki] 42785 / 84944 copies (50.4%), 24.6/s, elapsed 28m59s, ETA 28m33s
+2026-12-30 04:41:54+0000  [wiki] 43065 / 84944 copies (50.7%), 24.5/s, elapsed 29m14s, ETA 28m26s
+2026-12-30 04:42:10+0000  [wiki] 43289 / 84944 copies (51.0%), 24.4/s, elapsed 29m30s, ETA 28m23s
+2026-12-30 04:42:25+0000  [wiki] 43513 / 84944 copies (51.2%), 24.4/s, elapsed 29m46s, ETA 28m20s
+2026-12-30 04:42:40+0000  [wiki] 43769 / 84944 copies (51.5%), 24.3/s, elapsed 30m01s, ETA 28m14s
+2026-12-30 04:42:56+0000  [wiki] 44049 / 84944 copies (51.9%), 24.2/s, elapsed 30m16s, ETA 28m06s
+2026-12-30 04:43:12+0000  [wiki] 44337 / 84944 copies (52.2%), 24.2/s, elapsed 30m32s, ETA 27m58s
+2026-12-30 04:43:27+0000  [wiki] 44617 / 84944 copies (52.5%), 24.1/s, elapsed 30m47s, ETA 27m50s
+2026-12-30 04:43:42+0000  [wiki] 44889 / 84944 copies (52.8%), 24.1/s, elapsed 31m02s, ETA 27m42s
+2026-12-30 04:43:57+0000  [wiki] 45169 / 84944 copies (53.2%), 24.1/s, elapsed 31m18s, ETA 27m33s
+2026-12-30 04:44:12+0000  [wiki] 45441 / 84944 copies (53.5%), 24.0/s, elapsed 31m33s, ETA 27m25s
+2026-12-30 04:44:28+0000  [wiki] 45721 / 84944 copies (53.8%), 24.0/s, elapsed 31m48s, ETA 27m17s
+2026-12-30 04:44:43+0000  [wiki] 45985 / 84944 copies (54.1%), 23.9/s, elapsed 32m03s, ETA 27m09s
+2026-12-30 04:44:58+0000  [wiki] 46249 / 84944 copies (54.4%), 23.9/s, elapsed 32m18s, ETA 27m02s
+2026-12-30 04:45:13+0000  [wiki] 46521 / 84944 copies (54.8%), 23.8/s, elapsed 32m33s, ETA 26m53s
+2026-12-30 04:45:28+0000  [wiki] 46809 / 84944 copies (55.1%), 23.8/s, elapsed 32m49s, ETA 26m44s
+2026-12-30 04:45:44+0000  [wiki] 47097 / 84944 copies (55.4%), 23.7/s, elapsed 33m05s, ETA 26m35s
+2026-12-30 04:46:00+0000  [wiki] 47385 / 84944 copies (55.8%), 23.7/s, elapsed 33m20s, ETA 26m25s
+2026-12-30 04:46:15+0000  [wiki] 47649 / 84944 copies (56.1%), 23.6/s, elapsed 33m35s, ETA 26m17s
+2026-12-30 04:46:30+0000  [wiki] 47937 / 84944 copies (56.4%), 23.6/s, elapsed 33m50s, ETA 26m07s
+2026-12-30 04:46:45+0000  [wiki] 48217 / 84944 copies (56.8%), 23.6/s, elapsed 34m06s, ETA 25m58s
+2026-12-30 04:47:01+0000  [wiki] 48505 / 84944 copies (57.1%), 23.5/s, elapsed 34m21s, ETA 25m48s
+2026-12-30 04:47:16+0000  [wiki] 48785 / 84944 copies (57.4%), 23.5/s, elapsed 34m36s, ETA 25m39s
+2026-12-30 04:47:31+0000  [wiki] 49057 / 84944 copies (57.8%), 23.4/s, elapsed 34m52s, ETA 25m30s
+2026-12-30 04:47:47+0000  [wiki] 49337 / 84944 copies (58.1%), 23.4/s, elapsed 35m08s, ETA 25m21s
+2026-12-30 04:48:03+0000  [wiki] 49625 / 84944 copies (58.4%), 23.4/s, elapsed 35m24s, ETA 25m12s
+2026-12-30 04:48:19+0000  [wiki] 49913 / 84944 copies (58.8%), 23.3/s, elapsed 35m40s, ETA 25m02s
+2026-12-30 04:48:35+0000  [wiki] 50201 / 84944 copies (59.1%), 23.3/s, elapsed 35m56s, ETA 24m52s
+2026-12-30 04:48:51+0000  [wiki] 50489 / 84944 copies (59.4%), 23.2/s, elapsed 36m12s, ETA 24m42s
+2026-12-30 04:49:06+0000  [wiki] 50769 / 84944 copies (59.8%), 23.2/s, elapsed 36m27s, ETA 24m32s
+2026-12-30 04:49:22+0000  [wiki] 51033 / 84944 copies (60.1%), 23.2/s, elapsed 36m43s, ETA 24m24s
+2026-12-30 04:49:39+0000  [wiki] 51321 / 84944 copies (60.4%), 23.1/s, elapsed 36m59s, ETA 24m14s
+2026-12-30 04:49:54+0000  [wiki] 51609 / 84944 copies (60.8%), 23.1/s, elapsed 37m14s, ETA 24m03s
+2026-12-30 04:50:09+0000  [wiki] 51977 / 84944 copies (61.2%), 23.1/s, elapsed 37m30s, ETA 23m47s
+2026-12-30 04:50:25+0000  [wiki] 52313 / 84944 copies (61.6%), 23.1/s, elapsed 37m46s, ETA 23m33s
+2026-12-30 04:50:40+0000  [wiki] 52649 / 84944 copies (62.0%), 23.1/s, elapsed 38m01s, ETA 23m19s
+2026-12-30 04:50:55+0000  [wiki] 52961 / 84944 copies (62.3%), 23.1/s, elapsed 38m16s, ETA 23m06s
+2026-12-30 04:51:11+0000  [wiki] 53281 / 84944 copies (62.7%), 23.0/s, elapsed 38m31s, ETA 22m53s
+2026-12-30 04:51:26+0000  [wiki] 53593 / 84944 copies (63.1%), 23.0/s, elapsed 38m47s, ETA 22m41s
+2026-12-30 04:51:42+0000  [wiki] 53929 / 84944 copies (63.5%), 23.0/s, elapsed 39m02s, ETA 22m27s
+2026-12-30 04:51:58+0000  [wiki] 54265 / 84944 copies (63.9%), 23.0/s, elapsed 39m18s, ETA 22m13s
+2026-12-30 04:52:13+0000  [wiki] 54593 / 84944 copies (64.3%), 23.0/s, elapsed 39m33s, ETA 21m59s
+2026-12-30 04:52:28+0000  [wiki] 54921 / 84944 copies (64.7%), 23.0/s, elapsed 39m48s, ETA 21m45s
+2026-12-30 04:52:44+0000  [wiki] 55257 / 84944 copies (65.1%), 23.0/s, elapsed 40m04s, ETA 21m31s
+2026-12-30 04:53:00+0000  [wiki] 55609 / 84944 copies (65.5%), 23.0/s, elapsed 40m20s, ETA 21m16s
+2026-12-30 04:53:15+0000  [wiki] 55913 / 84944 copies (65.8%), 23.0/s, elapsed 40m35s, ETA 21m04s
+2026-12-30 04:53:30+0000  [wiki] 56145 / 84944 copies (66.1%), 22.9/s, elapsed 40m51s, ETA 20m57s
+2026-12-30 04:53:45+0000  [wiki] 56465 / 84944 copies (66.5%), 22.9/s, elapsed 41m06s, ETA 20m43s
+2026-12-30 04:54:01+0000  [wiki] 56817 / 84944 copies (66.9%), 22.9/s, elapsed 41m21s, ETA 20m28s
+2026-12-30 04:54:16+0000  [wiki] 57145 / 84944 copies (67.3%), 22.9/s, elapsed 41m37s, ETA 20m14s
+2026-12-30 04:54:31+0000  [wiki] 57473 / 84944 copies (67.7%), 22.9/s, elapsed 41m52s, ETA 20m00s
+2026-12-30 04:54:46+0000  [wiki] 57793 / 84944 copies (68.0%), 22.9/s, elapsed 42m07s, ETA 19m47s
+2026-12-30 04:55:02+0000  [wiki] 58129 / 84944 copies (68.4%), 22.9/s, elapsed 42m22s, ETA 19m32s
+2026-12-30 04:55:17+0000  [wiki] 58401 / 84944 copies (68.8%), 22.8/s, elapsed 42m38s, ETA 19m22s
+2026-12-30 04:55:32+0000  [wiki] 58681 / 84944 copies (69.1%), 22.8/s, elapsed 42m53s, ETA 19m11s
+2026-12-30 04:55:48+0000  [wiki] 58993 / 84944 copies (69.4%), 22.8/s, elapsed 43m08s, ETA 18m58s
+2026-12-30 04:56:03+0000  [wiki] 59297 / 84944 copies (69.8%), 22.8/s, elapsed 43m23s, ETA 18m46s
+2026-12-30 04:56:18+0000  [wiki] 59585 / 84944 copies (70.1%), 22.8/s, elapsed 43m38s, ETA 18m34s
+2026-12-30 04:56:33+0000  [wiki] 59857 / 84944 copies (70.5%), 22.7/s, elapsed 43m53s, ETA 18m23s
+2026-12-30 04:56:48+0000  [wiki] 60153 / 84944 copies (70.8%), 22.7/s, elapsed 44m08s, ETA 18m11s
+2026-12-30 04:57:03+0000  [wiki] 60441 / 84944 copies (71.2%), 22.7/s, elapsed 44m23s, ETA 17m59s
+2026-12-30 04:57:18+0000  [wiki] 60737 / 84944 copies (71.5%), 22.7/s, elapsed 44m39s, ETA 17m47s
+2026-12-30 04:57:34+0000  [wiki] 61017 / 84944 copies (71.8%), 22.6/s, elapsed 44m54s, ETA 17m36s
+2026-12-30 04:57:50+0000  [wiki] 61313 / 84944 copies (72.2%), 22.6/s, elapsed 45m10s, ETA 17m24s
+2026-12-30 04:58:05+0000  [wiki] 61593 / 84944 copies (72.5%), 22.6/s, elapsed 45m25s, ETA 17m13s
+2026-12-30 04:58:20+0000  [wiki] 61857 / 84944 copies (72.8%), 22.6/s, elapsed 45m41s, ETA 17m03s
+2026-12-30 04:58:36+0000  [wiki] 62129 / 84944 copies (73.1%), 22.5/s, elapsed 45m57s, ETA 16m52s
+2026-12-30 04:58:51+0000  [wiki] 62433 / 84944 copies (73.5%), 22.5/s, elapsed 46m12s, ETA 16m39s
+2026-12-30 04:59:06+0000  [wiki] 62729 / 84944 copies (73.8%), 22.5/s, elapsed 46m27s, ETA 16m27s
+2026-12-30 04:59:22+0000  [wiki] 63049 / 84944 copies (74.2%), 22.5/s, elapsed 46m43s, ETA 16m13s
+2026-12-30 04:59:37+0000  [wiki] 63361 / 84944 copies (74.6%), 22.5/s, elapsed 46m58s, ETA 16m00s
+2026-12-30 04:59:53+0000  [wiki] 63665 / 84944 copies (74.9%), 22.5/s, elapsed 47m13s, ETA 15m47s
+2026-12-30 05:00:08+0000  [wiki] 63977 / 84944 copies (75.3%), 22.5/s, elapsed 47m29s, ETA 15m33s
+2026-12-30 05:00:23+0000  [wiki] 64289 / 84944 copies (75.7%), 22.4/s, elapsed 47m44s, ETA 15m20s
+2026-12-30 05:00:39+0000  [wiki] 64585 / 84944 copies (76.0%), 22.4/s, elapsed 47m59s, ETA 15m07s
+2026-12-30 05:00:54+0000  [wiki] 64897 / 84944 copies (76.4%), 22.4/s, elapsed 48m14s, ETA 14m54s
+2026-12-30 05:01:09+0000  [wiki] 65201 / 84944 copies (76.8%), 22.4/s, elapsed 48m30s, ETA 14m41s
+2026-12-30 05:01:24+0000  [wiki] 65505 / 84944 copies (77.1%), 22.4/s, elapsed 48m45s, ETA 14m28s
+2026-12-30 05:01:39+0000  [wiki] 65825 / 84944 copies (77.5%), 22.4/s, elapsed 49m00s, ETA 14m14s
+2026-12-30 05:01:55+0000  [wiki] 66097 / 84944 copies (77.8%), 22.4/s, elapsed 49m15s, ETA 14m02s
+2026-12-30 05:02:11+0000  [wiki] 66353 / 84944 copies (78.1%), 22.3/s, elapsed 49m31s, ETA 13m52s
+2026-12-30 05:02:27+0000  [wiki] 66609 / 84944 copies (78.4%), 22.3/s, elapsed 49m48s, ETA 13m42s
+2026-12-30 05:02:43+0000  [wiki] 66993 / 84944 copies (78.9%), 22.3/s, elapsed 50m03s, ETA 13m24s
+2026-12-30 05:02:58+0000  [wiki] 67545 / 84944 copies (79.5%), 22.4/s, elapsed 50m18s, ETA 12m57s
+2026-12-30 05:03:13+0000  [wiki] 68105 / 84944 copies (80.2%), 22.4/s, elapsed 50m34s, ETA 12m30s
+2026-12-30 05:03:28+0000  [wiki] 68657 / 84944 copies (80.8%), 22.5/s, elapsed 50m49s, ETA 12m03s
+2026-12-30 05:03:44+0000  [wiki] 69201 / 84944 copies (81.5%), 22.6/s, elapsed 51m04s, ETA 11m37s
+2026-12-30 05:03:59+0000  [wiki] 69745 / 84944 copies (82.1%), 22.6/s, elapsed 51m20s, ETA 11m11s
+2026-12-30 05:04:14+0000  [wiki] 70273 / 84944 copies (82.7%), 22.7/s, elapsed 51m35s, ETA 10m46s
+2026-12-30 05:04:29+0000  [wiki] 70801 / 84944 copies (83.4%), 22.8/s, elapsed 51m50s, ETA 10m21s
+2026-12-30 05:04:45+0000  [wiki] 71329 / 84944 copies (84.0%), 22.8/s, elapsed 52m05s, ETA 9m56s
+2026-12-30 05:05:00+0000  [wiki] 71857 / 84944 copies (84.6%), 22.9/s, elapsed 52m20s, ETA 9m32s
+2026-12-30 05:05:15+0000  [wiki] 72377 / 84944 copies (85.2%), 22.9/s, elapsed 52m35s, ETA 9m07s
+2026-12-30 05:05:30+0000  [wiki] 72921 / 84944 copies (85.8%), 23.0/s, elapsed 52m51s, ETA 8m42s
+2026-12-30 05:05:45+0000  [wiki] 73457 / 84944 copies (86.5%), 23.1/s, elapsed 53m06s, ETA 8m18s
+2026-12-30 05:06:01+0000  [wiki] 73809 / 84944 copies (86.9%), 23.0/s, elapsed 53m22s, ETA 8m03s
+2026-12-30 05:06:17+0000  [wiki] 74161 / 84944 copies (87.3%), 23.0/s, elapsed 53m38s, ETA 7m47s
+2026-12-30 05:06:32+0000  [wiki] 74505 / 84944 copies (87.7%), 23.0/s, elapsed 53m53s, ETA 7m32s
+2026-12-30 05:06:47+0000  [wiki] 74833 / 84944 copies (88.1%), 23.0/s, elapsed 54m08s, ETA 7m18s
+2026-12-30 05:07:03+0000  [wiki] 75185 / 84944 copies (88.5%), 23.0/s, elapsed 54m24s, ETA 7m03s
+2026-12-30 05:07:19+0000  [wiki] 75537 / 84944 copies (88.9%), 23.0/s, elapsed 54m39s, ETA 6m48s
+2026-12-30 05:07:35+0000  [wiki] 75889 / 84944 copies (89.3%), 23.0/s, elapsed 54m55s, ETA 6m33s
+2026-12-30 05:07:50+0000  [wiki] 76241 / 84944 copies (89.8%), 23.0/s, elapsed 55m11s, ETA 6m17s
+2026-12-30 05:08:06+0000  [wiki] 76593 / 84944 copies (90.2%), 23.0/s, elapsed 55m26s, ETA 6m02s
+2026-12-30 05:08:21+0000  [wiki] 76945 / 84944 copies (90.6%), 23.0/s, elapsed 55m42s, ETA 5m47s
+2026-12-30 05:08:36+0000  [wiki] 77289 / 84944 copies (91.0%), 23.0/s, elapsed 55m57s, ETA 5m32s
+2026-12-30 05:08:51+0000  [wiki] 77633 / 84944 copies (91.4%), 23.0/s, elapsed 56m12s, ETA 5m17s
+2026-12-30 05:09:06+0000  [wiki] 77961 / 84944 copies (91.8%), 23.0/s, elapsed 56m27s, ETA 5m03s
+2026-12-30 05:09:21+0000  [wiki] 78305 / 84944 copies (92.2%), 23.0/s, elapsed 56m42s, ETA 4m48s
+2026-12-30 05:09:36+0000  [wiki] 78633 / 84944 copies (92.6%), 23.0/s, elapsed 56m57s, ETA 4m34s
+2026-12-30 05:09:52+0000  [wiki] 78977 / 84944 copies (93.0%), 23.0/s, elapsed 57m12s, ETA 4m19s
+2026-12-30 05:10:07+0000  [wiki] 79321 / 84944 copies (93.4%), 23.0/s, elapsed 57m27s, ETA 4m04s
+2026-12-30 05:10:22+0000  [wiki] 79681 / 84944 copies (93.8%), 23.0/s, elapsed 57m43s, ETA 3m48s
+2026-12-30 05:10:37+0000  [wiki] 80033 / 84944 copies (94.2%), 23.0/s, elapsed 57m58s, ETA 3m33s
+2026-12-30 05:10:52+0000  [wiki] 80369 / 84944 copies (94.6%), 23.0/s, elapsed 58m13s, ETA 3m18s
+2026-12-30 05:11:08+0000  [wiki] 80721 / 84944 copies (95.0%), 23.0/s, elapsed 58m28s, ETA 3m03s
+2026-12-30 05:11:23+0000  [wiki] 81073 / 84944 copies (95.4%), 23.0/s, elapsed 58m44s, ETA 2m48s
+2026-12-30 05:11:38+0000  [wiki] 81417 / 84944 copies (95.8%), 23.0/s, elapsed 58m59s, ETA 2m33s
+2026-12-30 05:11:53+0000  [wiki] 81761 / 84944 copies (96.3%), 23.0/s, elapsed 59m14s, ETA 2m18s
+2026-12-30 05:12:09+0000  [wiki] 82113 / 84944 copies (96.7%), 23.0/s, elapsed 59m30s, ETA 2m03s
+2026-12-30 05:12:24+0000  [wiki] 82473 / 84944 copies (97.1%), 23.0/s, elapsed 59m45s, ETA 1m47s
+2026-12-30 05:12:40+0000  [wiki] 82825 / 84944 copies (97.5%), 23.0/s, elapsed 1h00m00s, ETA 1m32s
+2026-12-30 05:12:55+0000  [wiki] 83193 / 84944 copies (97.9%), 23.0/s, elapsed 1h00m15s, ETA 1m16s
+2026-12-30 05:13:10+0000  [wiki] 83545 / 84944 copies (98.4%), 23.0/s, elapsed 1h00m30s, ETA 1m00s
+2026-12-30 05:13:25+0000  [wiki] 83841 / 84944 copies (98.7%), 23.0/s, elapsed 1h00m46s, ETA 47s
+2026-12-30 05:13:40+0000  [wiki] 84121 / 84944 copies (99.0%), 23.0/s, elapsed 1h01m01s, ETA 35s
+2026-12-30 05:13:56+0000  [wiki] 84401 / 84944 copies (99.4%), 23.0/s, elapsed 1h01m16s, ETA 23s
+2026-12-30 05:14:11+0000  [wiki] 84673 / 84944 copies (99.7%), 22.9/s, elapsed 1h01m32s, ETA 11s
+2026-12-30 05:14:26+0000  [wiki] 84937 / 84944 copies (100.0%), 22.9/s, elapsed 1h01m47s, ETA 0s
+2026-12-30 05:14:26+0000  [wiki] 84944 / 84944 copies (100.0%), 22.9/s, elapsed 1h01m47s
+2026-12-30 05:14:26+0000  [datagov] 17012 copies, 17012 need work, methods=sq, jobs=4
+2026-12-30 05:14:42+0000  [datagov] 137 / 17012 copies (0.8%), 8.7/s, elapsed 15s, ETA 32m15s
+2026-12-30 05:14:58+0000  [datagov] 361 / 17012 copies (2.1%), 11.5/s, elapsed 31s, ETA 24m04s | sq errors: 2
+2026-12-30 05:15:13+0000  [datagov] 665 / 17012 copies (3.9%), 14.3/s, elapsed 46s, ETA 18m59s | sq errors: 4
+2026-12-30 05:15:28+0000  [datagov] 953 / 17012 copies (5.6%), 15.5/s, elapsed 1m01s, ETA 17m18s | sq errors: 6
+2026-12-30 05:15:43+0000  [datagov] 1209 / 17012 copies (7.1%), 15.7/s, elapsed 1m17s, ETA 16m46s | sq errors: 8
+2026-12-30 05:15:58+0000  [datagov] 1521 / 17012 copies (8.9%), 16.5/s, elapsed 1m32s, ETA 15m37s | sq errors: 14
+2026-12-30 05:16:13+0000  [datagov] 1769 / 17012 copies (10.4%), 16.5/s, elapsed 1m47s, ETA 15m24s | sq errors: 14
+2026-12-30 05:16:29+0000  [datagov] 2025 / 17012 copies (11.9%), 16.5/s, elapsed 2m02s, ETA 15m08s | sq errors: 16
+2026-12-30 05:16:44+0000  [datagov] 2305 / 17012 copies (13.5%), 16.7/s, elapsed 2m17s, ETA 14m39s | sq errors: 20
+2026-12-30 05:17:00+0000  [datagov] 2553 / 17012 copies (15.0%), 16.6/s, elapsed 2m33s, ETA 14m31s | sq errors: 22
+2026-12-30 05:17:16+0000  [datagov] 2793 / 17012 copies (16.4%), 16.5/s, elapsed 2m49s, ETA 14m24s | sq errors: 25
+2026-12-30 05:17:31+0000  [datagov] 3009 / 17012 copies (17.7%), 16.3/s, elapsed 3m05s, ETA 14m21s | sq errors: 29
+2026-12-30 05:17:47+0000  [datagov] 3265 / 17012 copies (19.2%), 16.2/s, elapsed 3m21s, ETA 14m07s | sq errors: 31
+2026-12-30 05:18:02+0000  [datagov] 3513 / 17012 copies (20.7%), 16.2/s, elapsed 3m36s, ETA 13m51s | sq errors: 35
+2026-12-30 05:18:18+0000  [datagov] 3785 / 17012 copies (22.2%), 16.4/s, elapsed 3m51s, ETA 13m28s | sq errors: 35
+2026-12-30 05:18:33+0000  [datagov] 4041 / 17012 copies (23.8%), 16.4/s, elapsed 4m06s, ETA 13m12s | sq errors: 37
+2026-12-30 05:18:49+0000  [datagov] 4321 / 17012 copies (25.4%), 16.4/s, elapsed 4m22s, ETA 12m52s | sq errors: 45
+2026-12-30 05:19:04+0000  [datagov] 4553 / 17012 copies (26.8%), 16.4/s, elapsed 4m38s, ETA 12m40s | sq errors: 47
+2026-12-30 05:19:20+0000  [datagov] 4809 / 17012 copies (28.3%), 16.4/s, elapsed 4m53s, ETA 12m25s | sq errors: 50
+2026-12-30 05:19:35+0000  [datagov] 5041 / 17012 copies (29.6%), 16.3/s, elapsed 5m08s, ETA 12m13s | sq errors: 52
+2026-12-30 05:19:52+0000  [datagov] 5353 / 17012 copies (31.5%), 16.5/s, elapsed 5m25s, ETA 11m48s | sq errors: 60
+2026-12-30 05:20:07+0000  [datagov] 5585 / 17012 copies (32.8%), 16.4/s, elapsed 5m40s, ETA 11m36s | sq errors: 62
+2026-12-30 05:20:22+0000  [datagov] 5809 / 17012 copies (34.1%), 16.3/s, elapsed 5m55s, ETA 11m26s | sq errors: 64
+2026-12-30 05:20:38+0000  [datagov] 6081 / 17012 copies (35.7%), 16.4/s, elapsed 6m11s, ETA 11m07s | sq errors: 64
+2026-12-30 05:20:54+0000  [datagov] 6313 / 17012 copies (37.1%), 16.3/s, elapsed 6m27s, ETA 10m56s | sq errors: 68
+2026-12-30 05:21:09+0000  [datagov] 6585 / 17012 copies (38.7%), 16.4/s, elapsed 6m42s, ETA 10m37s | sq errors: 72
+2026-12-30 05:21:24+0000  [datagov] 6833 / 17012 copies (40.2%), 16.3/s, elapsed 6m57s, ETA 10m22s | sq errors: 74
+2026-12-30 05:21:40+0000  [datagov] 7073 / 17012 copies (41.6%), 16.3/s, elapsed 7m13s, ETA 10m09s | sq errors: 76
+2026-12-30 05:21:56+0000  [datagov] 7337 / 17012 copies (43.1%), 16.3/s, elapsed 7m29s, ETA 9m52s | sq errors: 82
+2026-12-30 05:22:11+0000  [datagov] 7569 / 17012 copies (44.5%), 16.3/s, elapsed 7m44s, ETA 9m39s | sq errors: 82
+2026-12-30 05:22:26+0000  [datagov] 7825 / 17012 copies (46.0%), 16.3/s, elapsed 8m00s, ETA 9m23s | sq errors: 84
+2026-12-30 05:22:41+0000  [datagov] 8065 / 17012 copies (47.4%), 16.3/s, elapsed 8m15s, ETA 9m09s | sq errors: 86
+2026-12-30 05:22:57+0000  [datagov] 8313 / 17012 copies (48.9%), 16.3/s, elapsed 8m30s, ETA 8m54s | sq errors: 96
+2026-12-30 05:23:12+0000  [datagov] 8561 / 17012 copies (50.3%), 16.3/s, elapsed 8m45s, ETA 8m39s | sq errors: 98
+2026-12-30 05:23:28+0000  [datagov] 8817 / 17012 copies (51.8%), 16.3/s, elapsed 9m01s, ETA 8m23s | sq errors: 98
+2026-12-30 05:23:43+0000  [datagov] 9065 / 17012 copies (53.3%), 16.3/s, elapsed 9m17s, ETA 8m08s | sq errors: 100
+2026-12-30 05:23:58+0000  [datagov] 9297 / 17012 copies (54.6%), 16.2/s, elapsed 9m32s, ETA 7m54s | sq errors: 106
+2026-12-30 05:24:14+0000  [datagov] 9537 / 17012 copies (56.1%), 16.2/s, elapsed 9m48s, ETA 7m41s | sq errors: 106
+2026-12-30 05:24:29+0000  [datagov] 9753 / 17012 copies (57.3%), 16.2/s, elapsed 10m03s, ETA 7m29s | sq errors: 108
+2026-12-30 05:24:45+0000  [datagov] 9993 / 17012 copies (58.7%), 16.1/s, elapsed 10m19s, ETA 7m14s | sq errors: 115
+2026-12-30 05:25:00+0000  [datagov] 10225 / 17012 copies (60.1%), 16.1/s, elapsed 10m34s, ETA 7m00s | sq errors: 119
+2026-12-30 05:25:17+0000  [datagov] 10449 / 17012 copies (61.4%), 16.1/s, elapsed 10m50s, ETA 6m48s | sq errors: 119
+2026-12-30 05:25:32+0000  [datagov] 10681 / 17012 copies (62.8%), 16.0/s, elapsed 11m05s, ETA 6m34s | sq errors: 123
+2026-12-30 05:25:47+0000  [datagov] 10905 / 17012 copies (64.1%), 16.0/s, elapsed 11m20s, ETA 6m21s | sq errors: 125
+2026-12-30 05:26:02+0000  [datagov] 11177 / 17012 copies (65.7%), 16.1/s, elapsed 11m36s, ETA 6m03s | sq errors: 127
+2026-12-30 05:26:17+0000  [datagov] 11385 / 17012 copies (66.9%), 16.0/s, elapsed 11m51s, ETA 5m51s | sq errors: 130
+2026-12-30 05:26:33+0000  [datagov] 11641 / 17012 copies (68.4%), 16.0/s, elapsed 12m07s, ETA 5m35s | sq errors: 132
+2026-12-30 05:26:49+0000  [datagov] 11873 / 17012 copies (69.8%), 16.0/s, elapsed 12m22s, ETA 5m21s | sq errors: 135
+2026-12-30 05:27:04+0000  [datagov] 12113 / 17012 copies (71.2%), 16.0/s, elapsed 12m37s, ETA 5m06s | sq errors: 135
+2026-12-30 05:27:19+0000  [datagov] 12377 / 17012 copies (72.8%), 16.0/s, elapsed 12m53s, ETA 4m49s | sq errors: 137
+2026-12-30 05:27:35+0000  [datagov] 12617 / 17012 copies (74.2%), 16.0/s, elapsed 13m08s, ETA 4m34s | sq errors: 139
+2026-12-30 05:27:51+0000  [datagov] 12881 / 17012 copies (75.7%), 16.0/s, elapsed 13m24s, ETA 4m17s | sq errors: 139
+2026-12-30 05:28:06+0000  [datagov] 13129 / 17012 copies (77.2%), 16.0/s, elapsed 13m39s, ETA 4m02s | sq errors: 139
+2026-12-30 05:28:22+0000  [datagov] 13377 / 17012 copies (78.6%), 16.0/s, elapsed 13m55s, ETA 3m47s | sq errors: 144
+2026-12-30 05:28:37+0000  [datagov] 13609 / 17012 copies (80.0%), 16.0/s, elapsed 14m11s, ETA 3m32s | sq errors: 145
+2026-12-30 05:28:53+0000  [datagov] 13825 / 17012 copies (81.3%), 15.9/s, elapsed 14m26s, ETA 3m19s | sq errors: 145
+2026-12-30 05:29:09+0000  [datagov] 14041 / 17012 copies (82.5%), 15.9/s, elapsed 14m42s, ETA 3m06s | sq errors: 145
+2026-12-30 05:29:25+0000  [datagov] 14281 / 17012 copies (83.9%), 15.9/s, elapsed 14m59s, ETA 2m51s | sq errors: 149
+2026-12-30 05:29:41+0000  [datagov] 14537 / 17012 copies (85.5%), 15.9/s, elapsed 15m14s, ETA 2m35s | sq errors: 151
+2026-12-30 05:29:56+0000  [datagov] 14745 / 17012 copies (86.7%), 15.9/s, elapsed 15m29s, ETA 2m22s | sq errors: 154
+2026-12-30 05:30:11+0000  [datagov] 15033 / 17012 copies (88.4%), 15.9/s, elapsed 15m44s, ETA 2m04s | sq errors: 156
+2026-12-30 05:30:26+0000  [datagov] 15321 / 17012 copies (90.1%), 16.0/s, elapsed 16m00s, ETA 1m45s | sq errors: 158
+2026-12-30 05:30:41+0000  [datagov] 15633 / 17012 copies (91.9%), 16.0/s, elapsed 16m15s, ETA 1m26s | sq errors: 158
+2026-12-30 05:30:57+0000  [datagov] 15929 / 17012 copies (93.6%), 16.1/s, elapsed 16m30s, ETA 1m07s | sq errors: 160
+2026-12-30 05:31:12+0000  [datagov] 16249 / 17012 copies (95.5%), 16.2/s, elapsed 16m45s, ETA 47s | sq errors: 169
+2026-12-30 05:31:27+0000  [datagov] 16545 / 17012 copies (97.3%), 16.2/s, elapsed 17m01s, ETA 28s | sq errors: 170
+2026-12-30 05:31:42+0000  [datagov] 16873 / 17012 copies (99.2%), 16.3/s, elapsed 17m16s, ETA 8s | sq errors: 174
+2026-12-30 05:31:49+0000  [datagov] 17012 / 17012 copies (100.0%), 16.3/s, elapsed 17m22s | sq errors: 176
+2026-12-30 05:31:49+0000  Finished step 5/6 in 1h19m10s
+
+2026-12-30 05:31:49+0000  ==> Step 6/6: Scoring
+# CSV header detection: sq vs DuckDB vs Python (replicating QDB'26 Table 1)
+
+
+Wiki (WikiDBs-10k)
+| Method | TP | FP | TN | FN | Err | FP rate | FN rate | Acc (strict) | Median ms |
+|---|---|---|---|---|---|---|---|---|---|
+| sq | 41663 | 288 | 42184 | 809 | 0 | 0.68% | 1.90% | 98.71% | 173.9 |
+
+Data.gov
+| Method | TP | FP | TN | FN | Err | FP rate | FN rate | Acc (strict) | Median ms |
+|---|---|---|---|---|---|---|---|---|---|
+| sq | 8225 | 72 | 8353 | 186 | 176 | 0.85% | 2.21% | 97.45% | 172.9 |
+
+Full report: /agent/repos/tmp-f8dd92cd0e1772e2/runs/v0.60.1/REPORT.md
+2026-12-30 05:31:50+0000  Finished step 6/6 in 1s
+
+2026-12-30 05:31:50+0000  Done in 1h24m33s
+2026-12-30 05:31:50+0000  Report: /agent/repos/tmp-f8dd92cd0e1772e2/runs/v0.60.1/REPORT.md

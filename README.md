@@ -4,9 +4,12 @@ Measures how well [`sq`](https://sq.io), DuckDB and Python's `csv.Sniffer` can t
 first row of a CSV file is a header. It repeats the experiment from van Renen et al., *Improving
 Data Preparation for CSV Files with LLMs* (VLDB 2026 workshop QDB'26, Table 1), and adds `sq`.
 
-![Results for sq v0.60.0. Wiki accuracy: sq 98.71%, Python Sniffer 92.03%, DuckDB 79.55%. Data.gov accuracy: sq 97.45%, Python Sniffer 94.78%, DuckDB 93.20%.](docs/images/header-detection.png)
+![Results for sq v0.60.1. Wiki accuracy: sq 98.71%, Python Sniffer 92.03%, DuckDB 79.55%. Data.gov accuracy: sq 97.45%, Python Sniffer 94.78%, DuckDB 93.20%.](docs/images/header-detection.png)
 
-The full numbers are in [`results-v0.60.0/`](results-v0.60.0/NOTES.md).
+The full numbers are in [`results-v0.60.1/`](results-v0.60.1/NOTES.md).
+
+[`experiments/`](experiments/README.md) tests what would make `sq` better at this: changes to its rule, and
+models small enough to ship inside it.
 
 ## Run it
 
@@ -17,7 +20,7 @@ git clone https://github.com/drluckyspin/sq-bench && cd sq-bench
 make deps      # install Python and the packages in .venv, and sq in bin/
 make check     # is everything installed? This changes nothing.
 make quick     # about 500 files per dataset. Do this before a full run.
-make compare NEW=runs/v0.60.0-quick   # did you get the published answers?
+make compare NEW=runs/v0.60.1-quick   # did you get the published answers?
 make run       # everything. Takes a few hours and about 30 GB of disk.
 ```
 
@@ -83,7 +86,8 @@ aren't repeatable.
 
 ## Published results
 
-- [`results-v0.60.0/`](results-v0.60.0/NOTES.md): `sq` v0.60.0, the latest.
+- [`results-v0.60.1/`](results-v0.60.1/NOTES.md): `sq` v0.60.1, the latest.
+- [`results-v0.60.0/`](results-v0.60.0/NOTES.md): `sq` v0.60.0, with the same answers.
 - [`results-master-fd6fa77e/`](results-master-fd6fa77e/NOTES.md): `sq` master from just before v0.60.0,
   with an analysis of the remaining mistakes.
 - [`results/`](results/NOTES.md): `sq` v0.59.0, and the original run of DuckDB and Python. `make compare`
@@ -94,6 +98,7 @@ To publish a new run, use `make snapshot`, which copies it to `results-<sq versi
 ## Working on it
 
 `make ci` runs the linter, the unit tests, and a self-test of the real tools on tiny files. To change a
-dependency, edit `pyproject.toml` and run `make lock`.
+dependency, edit `pyproject.toml` and run `make lock`. The code in `experiments/` has its own tests, which
+need Go: `make headerlab-test`.
 
 [`docs/landing-in-sq.md`](docs/landing-in-sq.md) proposes how to move this into the `sq` repo.

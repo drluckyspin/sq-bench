@@ -12,7 +12,7 @@ include Common.make
 include experiments/headerlab.make
 
 # A published run to compare with, and optionally the run to compare (default: the current one)
-BASE ?= results-v0.60.0
+BASE ?= results-v0.60.1
 NEW ?=
 
 .PHONY: quick ## Run on about 500 files per dataset. Do this before a full run.
@@ -32,7 +32,7 @@ fetch: check_venv
 score: check_venv
 	@$(BENCH) score
 
-.PHONY: compare ## Check whether any answer differs from BASE (default: results-v0.60.0)
+.PHONY: compare ## Check whether any answer differs from BASE (default: results-v0.60.1)
 compare: check_venv
 	@$(BENCH) compare $(BASE) $(NEW)
 
