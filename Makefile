@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------------------------------------
 
 include Common.make
+include experiments/headerlab.make
 
 # A published run to compare with, and optionally the run to compare (default: the current one)
 BASE ?= results-v0.60.0

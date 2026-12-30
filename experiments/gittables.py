@@ -1,0 +1,146 @@
+"""GitTables, for testing on files that no rule or model was made with.
+
+    python experiments/gittables.py fetch   # download it and check every file against its checksum
+    python experiments/gittables.py draw    # pick new files. Only needed to make another sample.
+
+GitTables 1M has CSV files from GitHub repositories with an open license, sorted by topic. It's CC0:
+https://zenodo.org/records/6515973. The sample is from the topics with archives of up to 60 MB, because
+the other 25 topics are 90% of the 7 GB.
+"""
+import csv
+import hashlib
+import io
+import re
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+import requests
+from trim import trim, write
+
+ROOT = Path(__file__).resolve().parent.parent
+SAMPLE = ROOT / "experiments/samples/gittables-2026-12.csv"
+DATA = ROOT / "data/headerlab"
+RECORD = "https://zenodo.org/api/records/6515973"
+FILE = "https://zenodo.org/records/6515973/files/%s?download=1"
+SUFFIX = "_csv_licensed.zip"
+
+SEED = "sq-bench-gittables-2026-12"
+MAX_ZIP = 60_100_000
+MAX_FILES = 5000
+MAX_PER_TOPIC = 250
+MAX_ALIKE = 2   # files with the same first row, or with the same name apart from its numbers
+
+
+def archives():
+    """[(topic, size, md5)]"""
+    r = requests.get(RECORD, timeout=60)
+    r.raise_for_status()
+    return [(f["key"].removesuffix(SUFFIX), f["size"], f["checksum"].removeprefix("md5:"))
+            for f in r.json()["files"] if f["size"] > 1000]
+
+
+def download(topic, md5):
+    path = DATA / "gittables" / (topic + SUFFIX)
+    if path.exists():
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    for attempt in range(6):
+        try:
+            with requests.get(FILE % path.name, timeout=60, stream=True) as r:
+                r.raise_for_status()
+                digest = hashlib.md5()
+                with open(part, "wb") as fh:
+                    for chunk in r.iter_content(1 << 20):
+                        digest.update(chunk)
+                        fh.write(chunk)
+            if digest.hexdigest() != md5:
+                sys.exit("ERROR: %s doesn't have the checksum that Zenodo gives" % path.name)
+            part.rename(path)
+            print("Downloaded %s, %.1f MB" % (path.name, path.stat().st_size / 1e6), flush=True)
+            return path
+        except requests.RequestException as ex:
+            print("%s: %s. Trying again." % (path.name, ex), flush=True)
+            time.sleep(10 * 2 ** attempt)
+    sys.exit("ERROR: could not download %s" % path.name)
+
+
+def usable(raw):
+    """The first row, if this is a comma-separated table with two or more columns, or None."""
+    try:
+        text = raw.decode("utf-8-sig")
+        trimmed = trim(io.StringIO(text, newline=""))
+        rows = [r for r in csv.reader(io.StringIO(trimmed[0], newline="")) if r] if trimmed else []
+    except (UnicodeDecodeError, csv.Error):
+        return None
+    if not rows or len(rows[0]) < 2 or len({len(r) for r in rows}) > 1:
+        return None
+    return rows[0]
+
+
+def name_pattern(name):
+    name = re.sub(r"(_\d+)?\.csv$", "", name.lower())
+    return re.sub(r"\d+", "#", name)
+
+
+def draw():
+    picked, seen, alike = [], set(), {}
+    for topic, size, md5 in sorted(archives()):
+        if size > MAX_ZIP:
+            continue
+        with zipfile.ZipFile(download(topic, md5)) as zf:
+            names = sorted((n for n in zf.namelist() if n.endswith(".csv")),
+                           key=lambda n: hashlib.sha256(("%s/%s/%s" % (SEED, topic, n)).encode()).digest())
+            taken = 0
+            for name in names:
+                raw = zf.read(name)
+                sha = hashlib.sha256(raw).hexdigest()
+                first = usable(raw)
+                if first is None or sha in seen:
+                    continue
+                keys = [("row", tuple(c.strip().lower() for c in first)),
+                        ("name", name_pattern(name), len(first))]
+                if any(alike.get(k, 0) >= MAX_ALIKE for k in keys):
+                    continue
+                for k in keys:
+                    alike[k] = alike.get(k, 0) + 1
+                seen.add(sha)
+                picked.append(dict(topic=topic, name=name, sha256=sha))
+                taken += 1
+                if taken == MAX_PER_TOPIC:
+                    break
+            print("%s: took %d of %d" % (topic, taken, len(names)), flush=True)
+    picked.sort(key=lambda r: hashlib.sha256((SEED + r["sha256"]).encode()).digest())
+    picked = picked[:MAX_FILES]   # in random order, so that any part of the list is a random sample too
+    with open(SAMPLE, "w", newline="") as fh:
+        w = csv.DictWriter(fh, ["topic", "name", "sha256"], lineterminator="\n")
+        w.writeheader()
+        w.writerows(picked)
+    print("Wrote %s, %d files" % (SAMPLE, len(picked)))
+
+
+def files():
+    with open(SAMPLE, newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    md5s = {topic: md5 for topic, _, md5 in archives()}
+    zips = {t: zipfile.ZipFile(download(t, md5s[t])) for t in sorted({r["topic"] for r in rows})}
+    for r in rows:
+        raw = zips[r["topic"]].read(r["name"])
+        if hashlib.sha256(raw).hexdigest() != r["sha256"]:
+            sys.exit("ERROR: %(topic)s/%(name)s isn't the file that was sampled" % r)
+        yield "%(topic)s/%(name)s" % r, r["topic"], io.StringIO(raw.decode("utf-8-sig"), newline="")
+
+
+def main():
+    if sys.argv[1:] == ["draw"]:
+        draw()
+    elif sys.argv[1:] == ["fetch"]:
+        write(DATA / "gittables.jsonl.gz", files())
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()
