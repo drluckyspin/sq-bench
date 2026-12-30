@@ -80,7 +80,7 @@ check_uv:
 	$(LOGGER) log_info_dim "uv $$UV_VERSION is installed."
 
 .PHONY: check_python
-check_python:
+check_python: # Check whether the version of python defined in the .python-version file is installed
 	@PYTHON_WANTED=$$(cat .python-version); \
 	if uv python find --no-python-downloads "$$PYTHON_WANTED" >/dev/null 2>&1; then \
 		$(LOGGER) log_info_dim "Python $$PYTHON_WANTED is installed."; \
@@ -119,10 +119,10 @@ check_venv:
 
 # uv installs these, not Homebrew, because the benchmark needs exact versions: the Python in
 # .python-version, the packages in uv.lock and the sq release in config/bench.env.
-.PHONY: deps ## Install Python and the packages in .venv, and sq in bin/
+.PHONY: deps ## Install pinned version of Python and the packages in .venv, and sq in bin/
 deps: check_uv
 	@$(LOGGER) log_separator
-	@$(LOGGER) log_info "Installing Python, the packages and sq"
+	@$(LOGGER) log_info "Installing Python, Python packages and sq"
 	uv sync --locked
 	@$(BENCH) sq
 	@$(LOGGER) log_success "Dependencies installed"
