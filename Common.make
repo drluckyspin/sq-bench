@@ -1,5 +1,6 @@
 # -----------------------------------------------------------------------------------------------------------
 # Common Makefile for sq-bench
+# Version: 1.0.0
 # -----------------------------------------------------------------------------------------------------------
 # Logging, help, and the checks behind `make check`. The Makefile includes this and adds the benchmark.
 #
