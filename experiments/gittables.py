@@ -155,7 +155,7 @@ def draw(seed, out, *old, smallest=0, largest=MAX_ZIP, most=None):
                     break
             print("%s: took %d of %d" % (topic, taken, len(names)), flush=True)
     picked.sort(key=lambda r: hashlib.sha256((seed + r["sha256"]).encode()).digest())
-    picked = picked[:most or MAX_FILES]   # in random order, so that any part of the list is a random sample too
+    picked = picked[:most or MAX_FILES]   # in random order, so any part of the list is a random sample too
     with open(out, "w", newline="") as fh:
         w = csv.DictWriter(fh, ["topic", "name", "sha256"], lineterminator="\n")
         w.writeheader()
