@@ -343,3 +343,71 @@ func sharedEnds(below []string) (prefix, suffix string) {
 	}
 	return prefix, suffix
 }
+
+func wordSet(words []string) map[string]bool {
+	set := make(map[string]bool, len(words))
+	for _, w := range words {
+		set[w] = true
+	}
+	return set
+}
+
+const numNames = 4
+
+// nameFeatures has the share of the first row's values that are made only of the words in names, the share
+// of its words that are in there, and how these differ from the rows below.
+func nameFeatures(rows [][]string, names map[string]bool) []float32 {
+	rows = trimmed(rows)
+	x := make([]float32, numNames)
+	x[0], x[1] = nameShares(rows[0], names)
+	x[2], x[3] = x[0], x[1]
+	some := someBelow(rows)
+	for _, row := range some {
+		values, words := nameShares(row, names)
+		x[2] -= values / float32(len(some))
+		x[3] -= words / float32(len(some))
+	}
+	return x
+}
+
+func nameShares(row []string, names map[string]bool) (values, words float32) {
+	var filled, all, known, total float32
+	for _, v := range row {
+		if v == "" {
+			continue
+		}
+		filled++
+		var n, in float32
+		eachPart(v, func(w string) {
+			n++
+			if names[w] {
+				in++
+			}
+		})
+		if n > 0 && in == n {
+			all++
+		}
+		known += in
+		total += n
+	}
+	return all / max(filled, 1), known / max(total, 1)
+}
+
+// eachPart calls f with every run of letters in lowercase, such as "first" and "name" for "firstName2".
+func eachPart(s string, f func(word string)) {
+	start, wasLower := -1, false
+	for i, r := range s {
+		isLetter := unicode.IsLetter(r)
+		if start >= 0 && (!isLetter || (wasLower && unicode.IsUpper(r))) {
+			f(strings.ToLower(s[start:i]))
+			start = -1
+		}
+		if isLetter && start < 0 {
+			start = i
+		}
+		wasLower = unicode.IsLower(r)
+	}
+	if start >= 0 {
+		f(strings.ToLower(s[start:]))
+	}
+}

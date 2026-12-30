@@ -19,7 +19,11 @@ and breaks. Those were measured once.
    - Read consecutive years, such as `2001 | 2002 | 2003`, as names if the columns below aren't years.
    - Accept a blank first name over a column of row numbers. R and pandas write files like that.
 2. **Then add the `trees` model.** It passed the test that was [set in advance](#when-a-model-is-worth-shipping).
-   First fix its weak spot, below, and test the fix on new files.
+   First fix its weak spot, below, and test the fix on new files. **Another model has since replaced `trees`:**
+   `trees` learned from the number of rows, so its scores here are a little too good, and it misses many
+   headers in very small tables. The new model doesn't keep `sq`'s answer on names over numbers. On new files,
+   it misses 0.3% of the headers that `sq` finds because a name doesn't fit the numbers below it.
+   [sq-model.md](sq-model.md) has the model and its test.
 3. **Don't relax the check for repeated names.** `sq` takes a name that also appears in its column as a sign of
    data. Relaxing that (`repeat-words`) more than halves the mistakes on Wiki, but adds mistakes on GitTables.
    It would have been tuned to one dataset.
@@ -58,8 +62,8 @@ copies and breaks 32.
 | Settings with one entry per row, read as a header | `PillarName, Environment` | `NSDPIndicatorID, ENV 1.3.3` |
 
 The weak spot is 11 of the 21 broken files. The likely fix is to keep `sq`'s answer when a text name sits over
-numbers. It isn't tested here, because the idea came from the GitTables mistakes, so testing it on the same files
-would prove nothing. It needs [new files](#test-on-new-files).
+numbers. The model in [sq-model.md](sq-model.md) doesn't do that. On new files, it misses 5 of the 1,521 headers
+that `sq` finds because a name doesn't fit the numbers below it.
 
 ## How it's tested
 
@@ -165,3 +169,6 @@ lab experiments/evaluate.py report new.csv          # write new-results.json
 | [evaluate.py](evaluate.py) | Runs every candidate, and writes [results/](results). |
 | [gittables.py](gittables.py) | Downloads the GitTables files, and checks each against its SHA-256. |
 | [models/](models) | The trained models. |
+| [sq-model.md](sq-model.md) | The model for `sq`, and its test. |
+| [train_sq.py](train_sq.py) | Trains the model for `sq`. |
+| [test_sq.py](test_sq.py) | Tests it against `sq`'s rule on new files. |

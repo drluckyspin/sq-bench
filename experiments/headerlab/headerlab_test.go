@@ -200,3 +200,29 @@ func benchRows() [][]string {
 	}
 	return rows
 }
+
+func TestDisguise(t *testing.T) {
+	rows := [][]string{{"First Name", "id", "a@b.com", "12 Jan 2024", "N/A", "Café"}, {"name name", "", "7", "1.5e3", "TRUE", "id"}}
+	for how, want := range map[string][]string{
+		"latin":  {"Duzch Nopi", "ug", "a@b.com", "12 Jan 2024", "N/A", "Café"},
+		"arabic": nil,
+		"han":    nil,
+	} {
+		got, err := disguised(rows, how)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want != nil && !reflect.DeepEqual(got[0], want) {
+			t.Errorf("%s: got %q, want %q", how, got[0], want)
+		}
+		if got[0][1] != got[1][5] || got[0][1] == "id" {
+			t.Errorf("%s: \"id\" became %q and %q", how, got[0][1], got[1][5])
+		}
+		if !reflect.DeepEqual(got[0][2:], rows[0][2:]) || got[1][4] != "TRUE" || got[1][1] != "" {
+			t.Errorf("%s: these had to stay as they are: %q", how, got)
+		}
+	}
+	if _, err := disguised(rows, "klingon"); err == nil {
+		t.Error("want an error for a language that doesn't exist")
+	}
+}

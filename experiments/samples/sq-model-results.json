@@ -1,0 +1,192 @@
+{
+ "files": 2471,
+ "unclear": 0,
+ "read": 389,
+ "lengths": {
+  "2": {
+   "files": 2452,
+   "headers": 1989,
+   "errors": {
+    "sq": 418,
+    "model": 167
+   },
+   "detail": {
+    "sq": {
+     "missed": 132,
+     "native": 81,
+     "stripped": 205
+    },
+    "model": {
+     "missed": 51,
+     "native": 41,
+     "stripped": 75
+    }
+   },
+   "fewer": [
+    60.0,
+    54.7,
+    65.2
+   ]
+  },
+  "3": {
+   "files": 2286,
+   "headers": 1825,
+   "errors": {
+    "sq": 377,
+    "model": 118
+   },
+   "detail": {
+    "sq": {
+     "missed": 129,
+     "native": 73,
+     "stripped": 175
+    },
+    "model": {
+     "missed": 32,
+     "native": 28,
+     "stripped": 58
+    }
+   },
+   "fewer": [
+    68.7,
+    63.5,
+    73.7
+   ]
+  },
+  "6": {
+   "files": 2213,
+   "headers": 1763,
+   "errors": {
+    "sq": 347,
+    "model": 99
+   },
+   "detail": {
+    "sq": {
+     "missed": 130,
+     "native": 69,
+     "stripped": 148
+    },
+    "model": {
+     "missed": 31,
+     "native": 25,
+     "stripped": 43
+    }
+   },
+   "fewer": [
+    71.5,
+    66.0,
+    76.6
+   ]
+  },
+  "whole": {
+   "files": 2471,
+   "headers": 2007,
+   "errors": {
+    "sq": 337,
+    "model": 75
+   },
+   "detail": {
+    "sq": {
+     "missed": 147,
+     "native": 65,
+     "stripped": 125
+    },
+    "model": {
+     "missed": 38,
+     "native": 10,
+     "stripped": 27
+    }
+   },
+   "fewer": [
+    77.7,
+    72.5,
+    82.4
+   ]
+  }
+ },
+ "languages": {
+  "latin": {
+   "files": 2471,
+   "wrong": {
+    "sq": {
+     "missed": 147,
+     "native": 66,
+     "stripped": 126
+    },
+    "model": {
+     "missed": 52,
+     "native": 8,
+     "stripped": 23
+    }
+   }
+  },
+  "arabic": {
+   "files": 2471,
+   "wrong": {
+    "sq": {
+     "missed": 152,
+     "native": 66,
+     "stripped": 124
+    },
+    "model": {
+     "missed": 54,
+     "native": 12,
+     "stripped": 35
+    }
+   }
+  },
+  "han": {
+   "files": 2471,
+   "wrong": {
+    "sq": {
+     "missed": 150,
+     "native": 78,
+     "stripped": 147
+    },
+    "model": {
+     "missed": 65,
+     "native": 23,
+     "stripped": 39
+    }
+   }
+  }
+ },
+ "over_numbers": {
+  "headers": 1521,
+  "missed": [
+   "id/hipc_ctf_23151505_4.csv",
+   "half_life/Nouns%20and%20adjectives%20network.csv",
+   "id/F9_35.csv",
+   "dead_air/inquirer-2019.csv",
+   "id/TEXT_2.csv"
+  ]
+ },
+ "random": {
+  "files": 150,
+  "errors": {
+   "sq": 20,
+   "model": 7
+  },
+  "both_wrong": 6
+ },
+ "fixed": 181,
+ "broken": [
+  "reaction_time/%E5%A4%96%E7%A0%94%E7%89%88%E4%B8%80%E5%B9%B4%E7%BA%A7%E8%B5%B7%E7%82%B9%E5%85%AD%E5%B9%B4%E7%BA%A7%E4%B8%8A.csv",
+  "id/hipc_ctf_23151505_4.csv",
+  "processing_time/608%20ACOMS.csv",
+  "lead_time/general_sheet1_1.csv",
+  "lead_time/Word%20Count.csv",
+  "half_life/Nouns%20and%20adjectives%20network.csv",
+  "half_life/general_mental_health_12_14_16.csv",
+  "growth_rate/most-common-nouns-english_2.csv",
+  "id/F9_35.csv",
+  "lead_time/dui_alcohol_11_9_2016.csv",
+  "dead_air/tok-pisin-com.csv",
+  "dead_air/inquirer-2019.csv",
+  "living_thing/WordCount.csv",
+  "quick_time/horizonFirstBoot_1.csv",
+  "reaction_time/Akira_Suzuki_(chemist).csv",
+  "id/TEXT_2.csv",
+  "growth_rate/data%20dictionary_1.csv"
+ ]
+}

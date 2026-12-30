@@ -4,6 +4,7 @@ Run it with .venv-headerlab/bin/python, which `make headerlab` creates:
 
     experiments/gittables.py fetch [LIST]             # download the files, and check their checksums
     experiments/gittables.py draw SEED LIST [OLD...]  # pick files for a new test
+    experiments/gittables.py draw-larger SEED LIST [OLD...]  # the same, from the larger topics
 
 LIST is a CSV file. The published one is samples/gittables-2026-12.csv, and SEED can be any text. draw leaves
 out the published files and those in the OLD lists. With the published list's own seed, and no OLD lists, it
@@ -11,7 +12,8 @@ picks that list again.
 
 GitTables 1M has CSV files from GitHub repositories with an open license, sorted by topic. It's CC0:
 https://zenodo.org/records/6515973. The sample is from the topics with archives of up to 60 MB, because
-the other 25 topics are 90% of the 7 GB.
+the other 25 topics are 90% of the 7 GB. draw-larger uses the 13 of those that have up to 250 MB, and
+leaves out the files in the OLD lists.
 """
 import csv
 import hashlib
@@ -34,6 +36,7 @@ SUFFIX = "_csv_licensed.zip"
 
 SEED = "sq-bench-gittables-2026-12"
 MAX_ZIP = 60_100_000
+LARGER_ZIP = 250_000_000
 MAX_FILES = 5000
 MAX_PER_TOPIC = 400
 # The most files with the same first row, with the same name apart from its numbers, and with the same kinds
@@ -119,7 +122,7 @@ def dataset(sample):
     return "gittables" if sample.resolve() == SAMPLE.resolve() else "gittables-" + sample.stem
 
 
-def draw(seed, out, *old):
+def draw(seed, out, *old, smallest=0, largest=MAX_ZIP, most=None):
     if out.exists():
         sys.exit("ERROR: %s exists. Pick another name." % out)
     picked, alike = [], {}
@@ -127,7 +130,7 @@ def draw(seed, out, *old):
     old = old if seed == SEED else (SAMPLE, *old)
     seen = {r["sha256"] for path in old for r in read_list(path)}
     for topic, size, md5 in sorted(archives()):
-        if size > MAX_ZIP:
+        if not smallest < size <= largest:
             continue
         with zipfile.ZipFile(download(topic, md5)) as zf:
             names = sorted((n for n in zf.namelist() if n.endswith(".csv")),
@@ -153,7 +156,7 @@ def draw(seed, out, *old):
                     break
             print("%s: took %d of %d" % (topic, taken, len(names)), flush=True)
     picked.sort(key=lambda r: hashlib.sha256((seed + r["sha256"]).encode()).digest())
-    picked = picked[:MAX_FILES]   # in random order, so that any part of the list is a random sample too
+    picked = picked[:most or MAX_FILES]   # in random order, so any part of the list is a random sample too
     with open(out, "w", newline="") as fh:
         w = csv.DictWriter(fh, ["topic", "name", "sha256"], lineterminator="\n")
         w.writeheader()
@@ -181,6 +184,8 @@ def main():
     command, *args = sys.argv[1:] or [""]
     if command == "draw" and len(args) >= 2:
         draw(args[0], *map(Path, args[1:]))
+    elif command == "draw-larger" and len(args) >= 2:
+        draw(args[0], *map(Path, args[1:]), smallest=MAX_ZIP, largest=LARGER_ZIP, most=2500)
     elif command == "fetch" and len(args) < 2:
         sample = Path(args[0]) if args else SAMPLE
         write(DATA / (dataset(sample) + ".jsonl.gz"), files(sample))

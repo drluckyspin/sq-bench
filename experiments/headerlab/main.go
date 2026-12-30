@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -42,6 +43,9 @@ var rules = []namedRule{
 // modelRule decides everything that a model isn't asked.
 var modelRule = rule{commas: commasMoney, years: true, index: true}
 
+// sqRule is what sq's model is for. It decides everything except sqStages.
+var sqRule = rule{commas: commasMoney, years: true, index: true, data: true}
+
 // sample is the start of a CSV file. The rows from Cut on are the copy without a header.
 type sample struct {
 	ID    string `json:"id"`
@@ -64,8 +68,10 @@ type result struct {
 	Title   bool            `json:"title,omitempty"`
 	Columns int             `json:"columns"`
 	Rows    int             `json:"rows"`
+	Limit   int             `json:"limit,omitempty"` // the most rows that the copy could have, see -limits
 	Stage   stage           `json:"stage,omitempty"` // the part of sq's rule that decided
 	Base    stage           `json:"base,omitempty"`  // the same for modelRule
+	New     stage           `json:"new,omitempty"`   // the same for sqRule
 	Answers map[string]bool `json:"answers,omitempty"`
 	// Asked is whether models that aren't "always" get to decide.
 	Asked  bool               `json:"asked,omitempty"`
@@ -81,6 +87,9 @@ type lab struct {
 	hide     map[string]bool
 	features []string
 	views    []string
+	limits   []int
+	names    []map[string]bool
+	disguise string
 	top      bool
 	always   bool
 
@@ -108,6 +117,9 @@ func cases(args []string) error {
 	feats := fs.String("features", "", "comma-separated feature sets to write to OUT.f32, for training")
 	always := fs.Bool("always", false, "write -features for every copy, not just those that models get to decide")
 	views := fs.String("views", "all,text", "views of each sample")
+	limits := fs.String("limits", "", "comma-separated numbers of rows to cut every copy to, for short files")
+	names := fs.String("names", "", "comma-separated files with words that column names often have")
+	disguise := fs.String("disguise", "", "replace all words with made-up ones: latin, arabic or han")
 	timing := fs.Bool("time", false, "measure how long sq's rule and each model take, on one CPU")
 	top := fs.Bool("top", false, "write the first four rows of copies that a model decides")
 	if err := fs.Parse(args); err != nil {
@@ -117,9 +129,24 @@ func cases(args []string) error {
 		return errors.New("need -out and one file of samples")
 	}
 
-	l := &lab{hide: map[string]bool{}, features: list(*feats), views: list(*views), top: *top, always: *always}
+	l := &lab{hide: map[string]bool{}, features: list(*feats), views: list(*views), top: *top, always: *always,
+		disguise: *disguise}
 	for _, name := range list(*hide) {
 		l.hide[name] = true
+	}
+	for _, path := range list(*names) {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		l.names = append(l.names, wordSet(strings.Fields(string(data))))
+	}
+	for _, v := range list(*limits) {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 2 {
+			return fmt.Errorf("-limits: %q isn't a number of rows", v)
+		}
+		l.limits = append(l.limits, n)
 	}
 	var err error
 	if *vectors != "" {
@@ -277,21 +304,52 @@ func create(path string) (*file, error) {
 func (w *file) close() error { return errors.Join(w.Flush(), w.f.Close()) }
 
 func (l *lab) sample(s *sample) ([]*result, error) {
-	copies := []struct {
-		name, text string
-		tables     tables
-		err        error
-	}{{name: "header", text: s.Text}, {name: "data", text: s.Text[s.Cut:]}}
+	copies := []*fileCopy{{name: "header"}, {name: "data"}}
+	copies[0].rows, copies[0].err = readSample(s.Text)
+	copies[1].rows, copies[1].err = readSample(s.Text[s.Cut:])
+	if l.disguise != "" {
+		for _, c := range copies {
+			var err error
+			if c.rows, err = disguised(c.rows, l.disguise); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if len(l.limits) == 0 {
+		return l.copies(s, copies, 0)
+	}
+	var out []*result
+	for _, limit := range l.limits {
+		var short []*fileCopy
+		for _, c := range copies {
+			short = append(short, &fileCopy{name: c.name, rows: c.rows[:min(len(c.rows), limit)], err: c.err})
+		}
+		results, err := l.copies(s, short, limit)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, results...)
+	}
+	return out, nil
+}
+
+// fileCopy is a sample with or without its first three rows.
+type fileCopy struct {
+	name   string
+	rows   [][]string
+	tables tables
+	err    error
+}
+
+func (l *lab) copies(s *sample, copies []*fileCopy, limit int) ([]*result, error) {
 	var readable int
-	for i := range copies {
-		c := &copies[i]
-		var rows [][]string
-		if rows, c.err = readSample(c.text); c.err != nil {
+	for _, c := range copies {
+		if c.err != nil {
 			continue
 		}
 		readable++
 		var err error
-		if c.tables, err = newTables(rows); err != nil {
+		if c.tables, err = newTables(c.rows); err != nil {
 			return nil, err
 		}
 		header, _, err := rule{}.detect(c.tables)
@@ -299,7 +357,7 @@ func (l *lab) sample(s *sample) ([]*result, error) {
 			return nil, err
 		}
 		start := time.Now()
-		want, err := driver.DetectHeaderRow(rows)
+		want, err := driver.DetectHeaderRow(c.rows)
 		l.took("sq", start)
 		if err != nil {
 			return nil, err
@@ -318,14 +376,14 @@ func (l *lab) sample(s *sample) ([]*result, error) {
 					continue
 				}
 			}
-			if len(l.hide) > 0 && len(native.tables[0].rows) > 0 {
-				keep = l.withoutHidden(native.tables[0].rows[0], keep)
+			if len(l.hide) > 0 && len(native.rows) > 0 {
+				keep = l.withoutHidden(native.rows[0], keep)
 			}
 		} else if view != "all" {
 			continue
 		}
 		for _, c := range copies {
-			r := &result{ID: s.ID, Group: s.Group, Copy: c.name, View: view}
+			r := &result{ID: s.ID, Group: s.Group, Copy: c.name, View: view, Limit: limit}
 			if c.err != nil {
 				r.Error = c.err.Error()
 			} else if err := l.answer(r, c.tables.columns(keep)); err != nil {
@@ -358,9 +416,17 @@ func (l *lab) answer(r *result, ts tables) (err error) {
 		return err
 	}
 	r.Answers["base"], r.Base, r.Asked = base, st, st.unsure()
+	newHeader, newStage, err := sqRule.detect(ts)
+	if err != nil {
+		return err
+	}
+	r.New = newStage
 	for _, m := range l.models {
-		header := base
-		if r.Asked || (m.Always && st != stageShort) {
+		header, st := base, st
+		if len(m.Keep) > 0 {
+			header, st = newHeader, newStage
+		}
+		if r.Asked || (m.Always && st != stageShort && !slices.Contains(m.Keep, st)) {
 			start := time.Now()
 			p, err := m.score(rows, st, l.words)
 			l.took(m.Name, start)
@@ -375,7 +441,10 @@ func (l *lab) answer(r *result, ts tables) (err error) {
 		r.Answers[m.Name] = header
 	}
 	if len(l.features) > 0 && (r.Asked || (l.always && st != stageShort)) {
-		if r.features, err = features(l.features, rows, st, l.words); err != nil {
+		if slices.Contains(l.features, "sq") {
+			st = newStage
+		}
+		if r.features, err = features(l.features, rows, st, l.words, l.names); err != nil {
 			return err
 		}
 	}
