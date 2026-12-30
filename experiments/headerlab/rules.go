@@ -2,6 +2,7 @@ package main
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -21,6 +22,9 @@ type rule struct {
 	years bool
 	// index accepts a blank first name over a row number, as pandas and R write.
 	index bool
+	// data takes a text table's first row for data if it has a date, an email address, a URL or a null
+	// marker, and gives that its own stage. sq's rule does that too, but lumps it in with weaker signs.
+	data bool
 }
 
 type repeatCheck int
@@ -43,10 +47,11 @@ const (
 type stage string
 
 const (
-	stageShort  stage = "short"  // fewer than two rows, or an empty first row
+	stageShort  stage = "short"  // fewer than two rows, or an empty first row, or (with rule.data) only blanks below
 	stageTypes  stage = "types"  // a first-row value doesn't fit its column's type
 	stageYears  stage = "years"  // see rule.years
 	stageIndex  stage = "index"  // see rule.index
+	stageData   stage = "data"   // see rule.data
 	stageMixed  stage = "mixed"  // not all text, and nothing in the first row stands out
 	stageClear  stage = "clear"  // all text, and a first-row value is blank, too long, or data such as a date
 	stageRepeat stage = "repeat" // all text, and a first-row value appears again in its column
@@ -54,6 +59,9 @@ const (
 )
 
 var stages = [...]stage{stageTypes, stageYears, stageIndex, stageMixed, stageClear, stageRepeat, stageOpen}
+
+// sqStages are the ones where sq's model decides. In years, index and data, the rule is hardly ever wrong.
+var sqStages = [...]stage{stageTypes, stageMixed, stageClear, stageRepeat, stageOpen}
 
 // unsure reports whether the first row's text is all there is to go on. A model decides only these.
 func (s stage) unsure() bool { return s == stageRepeat || s == stageOpen }
@@ -155,6 +163,13 @@ func (ru rule) detect(ts tables) (bool, stage, error) {
 	return ru.textHeader(rows, t.below)
 }
 
+// isSureData reports whether a value is a date, an email address, a URL or a null marker.
+func isSureData(v string) bool {
+	v = strings.TrimSpace(strings.Map(plainSpace, v))
+	return emailRegex.MatchString(v) || urlRegex.MatchString(v) || expNumRegex.MatchString(v) ||
+		nullRegex.MatchString(v) || dateRegex.MatchString(v)
+}
+
 // textHeader is sq's isTextHeader.
 func (ru rule) textHeader(rows [][]string, below []kind.Kind) (bool, stage, error) {
 	var hasText bool
@@ -167,8 +182,14 @@ func (ru rule) textHeader(rows [][]string, below []kind.Kind) (bool, stage, erro
 		}
 		hasText = true
 	}
+	if !hasText && ru.data {
+		return false, stageShort, nil
+	}
 	if !hasText || len(rows[0]) < len(below) {
 		return false, stageMixed, nil
+	}
+	if ru.data && slices.ContainsFunc(rows[0], isSureData) {
+		return false, stageData, nil
 	}
 	for _, v := range rows[0] {
 		name := strings.TrimSpace(strings.Map(plainSpace, v))

@@ -16,6 +16,11 @@ type model struct {
 	Features []string `json:"features"`
 	// Always makes the model decide every file. If not, it gets only text tables that the rule can't tell.
 	Always bool `json:"always,omitempty"`
+	// Keep lists the parts of the rule that a model with Always leaves alone, because they're hardly ever wrong.
+	Keep []stage `json:"keep,omitempty"`
+	// Names are words that column names often have, for the features "names".
+	Names []string `json:"names,omitempty"`
+	names map[string]bool
 	// Threshold is the lowest score that means a header.
 	Threshold float32   `json:"threshold"`
 	Bias      float32   `json:"bias"`
@@ -42,12 +47,13 @@ func loadModel(path string) (*model, error) {
 	if err = json.Unmarshal(b, m); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+	m.names = wordSet(m.Names)
 	return m, nil
 }
 
 // score returns how likely it is that the first row is a header, from 0 to 1.
 func (m *model) score(rows [][]string, st stage, words *wordVectors) (float32, error) {
-	x, err := features(m.Features, rows, st, words)
+	x, err := features(m.Features, rows, st, words, []map[string]bool{m.names})
 	if err != nil {
 		return 0, err
 	}
@@ -78,7 +84,11 @@ func (m *model) score(rows [][]string, st stage, words *wordVectors) (float32, e
 //   - similar: the paper's six similarities, from word vectors
 //   - vectors: the word vectors themselves, averaged
 //   - stage: which part of the rule decided
-func features(sets []string, rows [][]string, st stage, words *wordVectors) ([]float32, error) {
+//   - names: how many values are made of words that column names often have, for each list of words
+//   - sq: what sq's model gets: shape without the number of rows, and the stages in sqStages
+func features(sets []string, rows [][]string, st stage, words *wordVectors,
+	names []map[string]bool,
+) ([]float32, error) {
 	var x, vec []float32
 	for _, set := range sets {
 		switch set {
@@ -87,13 +97,14 @@ func features(sets []string, rows [][]string, st stage, words *wordVectors) ([]f
 		case "letters":
 			x = append(x, letterFeatures(rows)...)
 		case "stage":
-			for _, s := range stages {
-				var v float32
-				if s == st {
-					v = 1
-				}
-				x = append(x, v)
+			x = append(x, stageFeatures(stages[:], st)...)
+		case "names":
+			for _, list := range names {
+				x = append(x, nameFeatures(rows, list)...)
 			}
+		case "sq":
+			x = append(x, shapeFeatures(rows)[:numShape-1]...)
+			x = append(x, stageFeatures(sqStages[:], st)...)
 		case "similar", "vectors":
 			if words == nil {
 				return nil, fmt.Errorf("features %q need -vectors", set)
@@ -111,4 +122,14 @@ func features(sets []string, rows [][]string, st stage, words *wordVectors) ([]f
 		}
 	}
 	return x, nil
+}
+
+func stageFeatures(all []stage, st stage) []float32 {
+	x := make([]float32, len(all))
+	for i, s := range all {
+		if s == st {
+			x[i] = 1
+		}
+	}
+	return x
 }
