@@ -75,7 +75,8 @@ the rest too, there are about 90 more errors for both, and the model makes 62% f
 - It fixes 181 files as they are, and breaks 17 that `sq` got right.
 - Of the 1,521 headers over a column that they don't fit, such as a name over numbers, it misses 5 (0.3%).
 - With made-up words, the errors on whole files go from 339 to 83 in Latin letters, from 342 to 101 in Arabic
-  letters, and from 375 to 127 in Chinese characters.
+  letters, and from 375 to 127 in Chinese characters. A few dates, such as "March 1st" and "10:00 EST", have
+  their words replaced too, so neither `sq` nor the model reads those as dates.
 - The model takes 0.55 ms on average for a Data.gov file and 0.28 ms for a GitTables file.
 
 `sq` also has [measurements of its own](https://github.com/neilotoole/sq/blob/master/drivers/csv/README.md) on the CSV
@@ -93,14 +94,24 @@ and `50%`, over columns of plain numbers are a header. It keeps an Excel test in
 
 ## Run it
 
-Run `make headerlab` first, and set up `lab` as in [Test on new files](README.md#test-on-new-files).
+To test the committed model:
 
 ```bash
-lab experiments/train_sq.py                                        # writes models/sq.json
+make headerlab_deps headerlab_build
+alias lab=".venv-headerlab/bin/python"
 lab experiments/gittables.py fetch experiments/samples/sq-model.csv
 lab experiments/test_sq.py run experiments/samples/sq-model.csv
 lab experiments/test_sq.py report experiments/samples/sq-model.csv  # writes sq-model-results.json
 ```
+
+To train it again, run `make headerlab` first, and then:
+
+```bash
+lab experiments/train_sq.py
+```
+
+This overwrites `models/sq.json` and `results/sq-crossval.json`. Data.gov files change and disappear, so on
+newly downloaded ones the model can differ from the one in `sq`.
 
 This list has been used now. To test a change to the model, draw new files, and pass this list so that
 none of its files are drawn again:

@@ -9,7 +9,8 @@ import (
 )
 
 // disguises replace every word with one that no model knows, to stand for tables in other languages. The same
-// word always gets the same replacement, and numbers, dates, addresses and capitals stay as they are.
+// word always gets the same replacement, and numbers, addresses and capitals stay as they are. So do the words
+// in plainWords, which keeps most dates as they are, but not ones such as "March 1st" or "10:00 EST".
 var disguises = map[string]func(word string) string{
 	"latin": func(w string) string {
 		return mapLetters(w, "aeiou", "oiuae", "bcdfghjklmnpqrstvwxyz", "rlgdtvksmpnbwzchfyxqj")

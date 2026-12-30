@@ -19,10 +19,11 @@ and breaks. Those were measured once.
    - Read consecutive years, such as `2001 | 2002 | 2003`, as names if the columns below aren't years.
    - Accept a blank first name over a column of row numbers. R and pandas write files like that.
 2. **Then add the `trees` model.** It passed the test that was [set in advance](#when-a-model-is-worth-shipping).
-   First fix its weak spot, below, and test the fix on new files. **That's done, with another model:**
+   First fix its weak spot, below, and test the fix on new files. **Another model has since replaced `trees`:**
    `trees` learned from the number of rows, so its scores here are a little too good, and it misses many
-   headers in very small tables. [sq-model.md](sq-model.md) has the model that replaces it, and its test on
-   new files.
+   headers in very small tables. The new model doesn't keep `sq`'s answer on names over numbers. On new files,
+   it misses 0.3% of the headers that `sq` finds because a name doesn't fit the numbers below it.
+   [sq-model.md](sq-model.md) has the model and its test.
 3. **Don't relax the check for repeated names.** `sq` takes a name that also appears in its column as a sign of
    data. Relaxing that (`repeat-words`) more than halves the mistakes on Wiki, but adds mistakes on GitTables.
    It would have been tuned to one dataset.
