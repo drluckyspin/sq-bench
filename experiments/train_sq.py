@@ -9,6 +9,10 @@ header. And it hardly saw any small files. Over a single row of data, it misses 
 So here both copies of a file are cut to the same length, and count at every length that both of them have.
 The model also gets a list of words that column names often have, taken from the same files.
 
+Those words are English, as nearly all of Data.gov is. A model that trains on it alone hardly recognizes a
+header in another language if every column is text. So it also trains on copies of the files with every word
+replaced by a made-up one, in Latin letters, Arabic letters or Chinese characters: see headerlab/disguise.go.
+
 This writes models/sq.json, which sq embeds as it is, and results/sq-crossval.json.
 """
 import csv
@@ -17,6 +21,7 @@ import io
 import json
 import re
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 
 import numpy as np
 from sklearn.model_selection import GroupKFold
@@ -27,9 +32,9 @@ LIMITS = ["-limits", ",".join(map(str, LENGTHS))]
 DECIDES = {"types", "mixed", "clear", "repeat", "open"}   # sqStages in headerlab/rules.go
 KEEP = ["years", "index", "data"]
 FEATURES, NAME_FEATURES = 43, 4
-# Of the thresholds from 0.3 to 0.9, this one has the fewest errors on Data.gov and on the first sample of
-# GitTables together, each as a share of the errors that sq v0.60.1 makes there.
-THRESHOLD = 0.65
+THRESHOLD = 0.5
+# How much a copy with made-up words counts, when a copy with the real words counts for 1.
+LANGUAGES = {"": 1, "latin": 0.15, "arabic": 0.08, "han": 0.08}
 MAX_NAMES, MIN_PUBLISHERS = 1000, 5
 
 LETTERS = re.compile(r"[^\W\d_]+")
@@ -94,6 +99,48 @@ def total(counts):
     return sum(c[1] + c[3] for view in counts.values() for c in view.values())
 
 
+def columns(names):
+    """The features of a model that uses list number `names`."""
+    first = FEATURES + NAME_FEATURES * names
+    return [*range(FEATURES), *range(first, first + NAME_FEATURES)]
+
+
+@dataclass
+class Copies:
+    cases: list
+    x: np.ndarray
+    truth: np.ndarray
+    weight: np.ndarray
+    asks: np.ndarray    # the model decides
+    sure: np.ndarray    # a rule says that there's a header
+
+    @property
+    def sq(self):
+        return [r["answers"]["sq"] for r in self.cases]
+
+    def publisher_in(self, groups):
+        return np.array([r["group"] in groups for r in self.cases])
+
+
+def load(language, names):
+    """Every copy of the Data.gov files to train on, with the features for every list of names."""
+    out = DATA / ("sq-train%s.jsonl" % (language and "-" + language))
+    rows = run_headerlab("datagov", out, *LIMITS, "-always", "-features", "sq,names",
+                         "-names", ",".join(map(str, names)), *(["-disguise", language] if language else []))
+    rows = [r for r in rows if not r.get("error") and r["base"] != "short"]
+    table = np.memmap(out.with_suffix(".f32"), np.float32, "r").reshape(
+        len(rows), FEATURES + NAME_FEATURES * len(names))
+    use = pairs(rows)
+    cases = [r for r, u in zip(rows, use, strict=True) if u]
+    files = defaultdict(set)
+    for r in cases:
+        files[r["group"]].add(r["id"])
+    return Copies(cases, np.array(table[use]), np.array([r["copy"] == "header" for r in cases]),
+                  np.array([len(files[r["group"]]) ** -0.5 for r in cases]),   # as in train.py
+                  np.array([r["new"] in DECIDES for r in cases]),
+                  np.array([r["new"] in ("years", "index") for r in cases]))
+
+
 def main():
     samples = read_words()
     groups = np.array([g for g, _, _ in samples])
@@ -105,48 +152,43 @@ def main():
     for path, names in zip(paths, lists, strict=True):
         path.write_text("\n".join(names) + "\n")
 
-    rows = run_headerlab("datagov", DATA / "sq-train.jsonl", *LIMITS, "-always", "-features", "sq,names",
-                         "-names", ",".join(map(str, paths)))
-    rows = [r for r in rows if not r.get("error") and r["base"] != "short"]
-    width = FEATURES + NAME_FEATURES * len(lists)
-    table = np.memmap(DATA / "sq-train.f32", np.float32, "r").reshape(len(rows), width)
-    use = pairs(rows)
-    cases = [r for r, u in zip(rows, use, strict=True) if u]
-    x = np.array(table[use])
-    truth = np.array([r["copy"] == "header" for r in cases])
-    fold_of = np.array([next((i for i, f in enumerate(folds) if r["group"] in f), 0) for r in cases])
-    files = defaultdict(set)
-    for r in cases:
-        files[r["group"]].add(r["id"])
-    weight = np.array([len(files[r["group"]]) ** -0.5 for r in cases])   # as in train.py
-    asks = np.array([r["new"] in DECIDES for r in cases])
+    sets = {language: load(language, paths) for language in LANGUAGES}
 
-    def fit(which, names):
-        columns = [*range(FEATURES), *(FEATURES + NAME_FEATURES * names + i for i in range(NAME_FEATURES))]
-        model = Trees().fit(x[which][:, columns], truth[which], weight[which] / weight[which].mean())
-        return model, columns
+    def fit(names, skip=None):
+        """Trains on all publishers, except for those in the fold to skip."""
+        x, truth, weight = [], [], []
+        for language, d in sets.items():
+            use = d.asks if skip is None else d.asks & ~d.publisher_in(folds[skip])
+            x.append(d.x[use][:, columns(names)])
+            truth.append(d.truth[use])
+            weight.append(d.weight[use] * LANGUAGES[language])
+        weight = np.concatenate(weight)
+        return Trees().fit(np.concatenate(x), np.concatenate(truth), weight / weight.mean())
 
-    p = np.array([float(r["new"] in ("years", "index")) for r in cases])
-    for i in range(FOLDS):
-        model, columns = fit(asks & (fold_of != i), i)
-        test = asks & (fold_of == i)
-        p[test] = model.predict(x[test][:, columns])
-    counts = {"sq": by_length(cases, [r["answers"]["sq"] for r in cases], truth),
-              "model": by_length(cases, p >= THRESHOLD, truth)}
-    for name, c in counts.items():
-        print("%-6s %6d errors on Data.gov" % (name, total(c)))
+    models = [fit(i, skip=i) for i in range(FOLDS)]
+    counts = {}
+    for language, d in sets.items():
+        p = d.sure.astype(float)
+        for i, fold in enumerate(folds):
+            test = d.asks & d.publisher_in(fold)
+            p[test] = models[i].predict(d.x[test][:, columns(i)])
+        counts[language or "real words"] = {"sq": by_length(d.cases, d.sq, d.truth),
+                                            "model": by_length(d.cases, p >= THRESHOLD, d.truth)}
+    for language, c in counts.items():
+        print("%-10s  sq %6d errors on Data.gov, model %6d" % (language, total(c["sq"]), total(c["model"])))
 
-    final, columns = fit(asks, FOLDS)
+    final = fit(FOLDS)
     path = HERE / "models/sq.json"
     path.write_text(json.dumps(dict(
-        name="sq-model", features=["sq", "names"], threshold=THRESHOLD, always=True, keep=KEEP, names=lists[-1],
-        **final.export()), separators=(",", ":")) + "\n")
+        name="sq-model", features=["sq", "names"], threshold=THRESHOLD, always=True, keep=KEEP,
+        names=lists[-1], **final.export()), separators=(",", ":")) + "\n")
     (HERE / "results/sq-crossval.json").write_text(json.dumps(
         dict(threshold=THRESHOLD, bytes=path.stat().st_size, words=len(lists[-1]), by_length=counts)) + "\n")
 
     write_check_sample()
-    keys = [(r["id"], r["view"], r["copy"], r["limit"]) for r, a in zip(cases, asks, strict=True) if a]
-    want = dict(zip(keys, final.predict(x[asks][:, columns]), strict=True))
+    d = sets[""]
+    keys = [(r["id"], r["view"], r["copy"], r["limit"]) for r, a in zip(d.cases, d.asks, strict=True) if a]
+    want = dict(zip(keys, final.predict(d.x[d.asks][:, columns(FOLDS)]), strict=True))
     got = run_headerlab("datagov-check", DATA / "check.jsonl", *LIMITS, "-models", path)
     off = [abs(want[k] - r["scores"]["sq-model"]) for r in got if r.get("scores")
            and (k := (r["id"], r["view"], r["copy"], r["limit"])) in want]

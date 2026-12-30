@@ -89,6 +89,7 @@ type lab struct {
 	views    []string
 	limits   []int
 	names    []map[string]bool
+	disguise string
 	top      bool
 	always   bool
 
@@ -118,6 +119,7 @@ func cases(args []string) error {
 	views := fs.String("views", "all,text", "views of each sample")
 	limits := fs.String("limits", "", "comma-separated numbers of rows to cut every copy to, for short files")
 	names := fs.String("names", "", "comma-separated files with words that column names often have")
+	disguise := fs.String("disguise", "", "replace all words with made-up ones: latin, arabic or han")
 	timing := fs.Bool("time", false, "measure how long sq's rule and each model take, on one CPU")
 	top := fs.Bool("top", false, "write the first four rows of copies that a model decides")
 	if err := fs.Parse(args); err != nil {
@@ -127,7 +129,8 @@ func cases(args []string) error {
 		return errors.New("need -out and one file of samples")
 	}
 
-	l := &lab{hide: map[string]bool{}, features: list(*feats), views: list(*views), top: *top, always: *always}
+	l := &lab{hide: map[string]bool{}, features: list(*feats), views: list(*views), top: *top, always: *always,
+		disguise: *disguise}
 	for _, name := range list(*hide) {
 		l.hide[name] = true
 	}
@@ -304,6 +307,14 @@ func (l *lab) sample(s *sample) ([]*result, error) {
 	copies := []*fileCopy{{name: "header"}, {name: "data"}}
 	copies[0].rows, copies[0].err = readSample(s.Text)
 	copies[1].rows, copies[1].err = readSample(s.Text[s.Cut:])
+	if l.disguise != "" {
+		for _, c := range copies {
+			var err error
+			if c.rows, err = disguised(c.rows, l.disguise); err != nil {
+				return nil, err
+			}
+		}
+	}
 	if len(l.limits) == 0 {
 		return l.copies(s, copies, 0)
 	}

@@ -3,7 +3,7 @@
 Run it with .venv-headerlab/bin/python, after `gittables.py fetch` with the same list:
 
     experiments/test_sq.py run LIST      # run sq's rule and the model
-    experiments/test_sq.py unread LIST   # list the files to label, in LIST-labels.csv. Doesn't say who said what.
+    experiments/test_sq.py unread LIST   # list the files to label in LIST-labels.csv, without who said what
     experiments/test_sq.py report LIST   # write LIST-results.json
 
 It needs a label for each file where sq and the model disagree at any length, and for the first 150 files.
@@ -22,17 +22,23 @@ LENGTHS = [2, 3, 6, 256]
 RANDOM = 150
 NAMES = ["sq", "model"]
 DRAWS = 10000
+LANGUAGES = ["latin", "arabic", "han"]   # made-up words, see headerlab/disguise.go
+
+
+def out_file(name, language=""):
+    return DATA / ("%s-run%s.jsonl" % (name, language and "-" + language))
 
 
 def run(name):
-    run_headerlab(name, DATA / (name + "-run.jsonl"), "-views", "all", "-limits", ",".join(map(str, LENGTHS)),
-                  "-models", HERE / "models/sq.json")
+    for language in ("", *LANGUAGES):
+        run_headerlab(name, out_file(name, language), "-views", "all", "-limits", ",".join(map(str, LENGTHS)),
+                      "-models", HERE / "models/sq.json", *(["-disguise", language] if language else []))
 
 
-def load(name):
-    """{file: {(copy, length): result}}, in the list's random order, without files that sq can't read or titles"""
+def load(name, language=""):
+    """{file: {(copy, length): result}}, in the list's random order, without titles and unreadable files"""
     files = defaultdict(dict)
-    with open(DATA / (name + "-run.jsonl")) as fh:
+    with open(out_file(name, language)) as fh:
         for r in map(json.loads, fh):
             if r.get("answers"):
                 r["answers"]["model"] = r["answers"].pop("sq-model")
@@ -91,6 +97,13 @@ def report(name, labels):
                                     f["header", n]["rows"] == f["data", n]["rows"] == n),
             errors=dict(zip(NAMES, map(int, rows.sum(0)), strict=True)), detail=counts,
             fewer=interval(rows, rng))
+    out["languages"] = {}
+    for language in LANGUAGES:
+        copies = {i: f for i, f in load(name, language).items() if i in files}
+        out["languages"][language] = dict(files=len(copies), wrong={
+            a: dict(missed=sum(header[i] and not f["header", 256]["answers"][a] for i, f in copies.items()),
+                    native=sum(not header[i] and f["header", 256]["answers"][a] for i, f in copies.items()),
+                    stripped=sum(f["data", 256]["answers"][a] for f in copies.values())) for a in NAMES})
     # Short names over numbers: headers that sq finds because a value doesn't fit its column's type.
     over = [i for i, f in files.items() if header[i] and f["header", 256]["stage"] == "types"]
     out["over_numbers"] = dict(headers=len(over), missed=[
@@ -116,7 +129,7 @@ def main():
     elif command == "unread":
         labels = evaluate.read_labels()
         ids = [i for i in to_read(load(name)) if i not in labels]
-        evaluate.show(sorted(ids))   # not in the order of the list, which would show which ones are random
+        evaluate.show(sorted(ids))   # the order of the list would show which ones are random
         print("%d files to read. Add them to %s." % (len(ids), evaluate.LABELS))
     else:
         out = report(name, evaluate.read_labels())
