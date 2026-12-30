@@ -19,7 +19,8 @@ So [train_sq.py](train_sq.py) trains another model of the same size, [models/sq.
   letters or Chinese characters. Together, those count for about a third as much as the real files. Without them it
   relied on its list of words, which are English, and missed many more headers in other languages.
 - The rules decide on their own when they are hardly ever wrong: a blank name over row numbers, names that are
-  consecutive years, and, if every column is text, a date, email address, URL or null marker in the first row.
+  consecutive years, and, if every column is text, a date, email address, URL, null marker or number with an
+  exponent in the first row.
 - It says header if that's at least as likely as not. That threshold wasn't tuned.
 
 ## The test

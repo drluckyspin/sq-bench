@@ -22,8 +22,9 @@ type rule struct {
 	years bool
 	// index accepts a blank first name over a row number, as pandas and R write.
 	index bool
-	// data takes a text table's first row for data if it has a date, an email address, a URL or a null
-	// marker, and gives that its own stage. sq's rule does that too, but lumps it in with weaker signs.
+	// data takes a text table's first row for data if it has a date, an email address, a URL, a null
+	// marker or a number with an exponent, and gives that its own stage. sq's rule does that too, but
+	// lumps it in with weaker signs.
 	data bool
 }
 
@@ -163,7 +164,8 @@ func (ru rule) detect(ts tables) (bool, stage, error) {
 	return ru.textHeader(rows, t.below)
 }
 
-// isSureData reports whether a value is a date, an email address, a URL or a null marker.
+// isSureData reports whether a value is a date, an email address, a URL, a null marker or a number
+// with an exponent.
 func isSureData(v string) bool {
 	v = strings.TrimSpace(strings.Map(plainSpace, v))
 	return emailRegex.MatchString(v) || urlRegex.MatchString(v) || expNumRegex.MatchString(v) ||
