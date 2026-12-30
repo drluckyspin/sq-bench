@@ -121,7 +121,7 @@ def dataset(sample):
     return "gittables" if sample.resolve() == SAMPLE.resolve() else "gittables-" + sample.stem
 
 
-def draw(seed, out, *old, smallest=0, largest=MAX_ZIP):
+def draw(seed, out, *old, smallest=0, largest=MAX_ZIP, most=MAX_FILES):
     if out.exists():
         sys.exit("ERROR: %s exists. Pick another name." % out)
     picked, alike = [], {}
@@ -155,7 +155,7 @@ def draw(seed, out, *old, smallest=0, largest=MAX_ZIP):
                     break
             print("%s: took %d of %d" % (topic, taken, len(names)), flush=True)
     picked.sort(key=lambda r: hashlib.sha256((seed + r["sha256"]).encode()).digest())
-    picked = picked[:MAX_FILES]   # in random order, so that any part of the list is a random sample too
+    picked = picked[:most]   # in random order, so that any part of the list is a random sample too
     with open(out, "w", newline="") as fh:
         w = csv.DictWriter(fh, ["topic", "name", "sha256"], lineterminator="\n")
         w.writeheader()
@@ -184,7 +184,7 @@ def main():
     if command == "draw" and len(args) >= 2:
         draw(args[0], *map(Path, args[1:]))
     elif command == "draw-larger" and len(args) == 2:
-        draw(args[0], Path(args[1]), smallest=MAX_ZIP, largest=LARGER_ZIP)
+        draw(args[0], Path(args[1]), smallest=MAX_ZIP, largest=LARGER_ZIP, most=2500)
     elif command == "fetch" and len(args) < 2:
         sample = Path(args[0]) if args else SAMPLE
         write(DATA / (dataset(sample) + ".jsonl.gz"), files(sample))

@@ -24,7 +24,8 @@ is a fair test.
 ## The test
 
 This was written and pushed before the new files were drawn. The files come from 13 GitTables topics that nothing
-here has used, with archives of 60 to 250 MB:
+here has used, with archives of 60 to 250 MB. The list is in random order, and the test uses the first 2,500, because
+every file where the two disagree has to be read:
 
 ```bash
 lab experiments/gittables.py draw-larger sq-model-1 experiments/samples/sq-model.csv
