@@ -9,8 +9,8 @@ header. And it hardly saw any small files. Over a single row of data, it misses 
 So here both copies of a file are cut to the same length, and count at every length that both of them have.
 The model also gets a list of words that column names often have, taken from the same files.
 
-Those words are English, as nearly all of Data.gov is. A model that trains on it alone hardly recognizes a
-header in another language if every column is text. So it also trains on copies of the files with every word
+Those words are English, as nearly all of Data.gov is. A model that trains on it alone misses many
+headers in other languages if every column is text. So it also trains on copies of the files with every word
 replaced by a made-up one, in Latin letters, Arabic letters or Chinese characters: see headerlab/disguise.go.
 
 This writes models/sq.json, which sq embeds as it is, and results/sq-crossval.json.

@@ -90,5 +90,20 @@ One rule in `sq` was added after the test, and isn't in the code here: names tha
 and `50%`, over columns of plain numbers are a header. It keeps an Excel test in `sq` passing. It changed none of the
 576,765 answers on Data.gov, Wiki and both GitTables lists.
 
+## Run it
+
+Run `make headerlab` first, and set up `lab` as in [Test on new files](README.md#test-on-new-files).
+
+```bash
+lab experiments/train_sq.py                                        # writes models/sq.json
+lab experiments/gittables.py fetch experiments/samples/sq-model.csv
+lab experiments/test_sq.py run experiments/samples/sq-model.csv
+lab experiments/test_sq.py report experiments/samples/sq-model.csv  # writes sq-model-results.json
+```
+
+This list has been used now. To test a change to the model, draw new files.
+
+## What to keep in mind
+
 An AI read the 389 files, twice and separately. The two agreed on every file, but they were the same model, so they
 can make the same mistakes. No person has checked the labels.

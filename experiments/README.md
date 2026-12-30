@@ -19,8 +19,10 @@ and breaks. Those were measured once.
    - Read consecutive years, such as `2001 | 2002 | 2003`, as names if the columns below aren't years.
    - Accept a blank first name over a column of row numbers. R and pandas write files like that.
 2. **Then add the `trees` model.** It passed the test that was [set in advance](#when-a-model-is-worth-shipping).
-   First fix its weak spot, below, and test the fix on new files. **That's done:** [sq-model.md](sq-model.md) has the
-   model that came out of it, and its test on new files.
+   First fix its weak spot, below, and test the fix on new files. **That's done, with another model:**
+   `trees` learned from the number of rows, so its scores here are a little too good, and it misses many
+   headers in very small tables. [sq-model.md](sq-model.md) has the model that replaces it, and its test on
+   new files.
 3. **Don't relax the check for repeated names.** `sq` takes a name that also appears in its column as a sign of
    data. Relaxing that (`repeat-words`) more than halves the mistakes on Wiki, but adds mistakes on GitTables.
    It would have been tuned to one dataset.
@@ -166,3 +168,6 @@ lab experiments/evaluate.py report new.csv          # write new-results.json
 | [evaluate.py](evaluate.py) | Runs every candidate, and writes [results/](results). |
 | [gittables.py](gittables.py) | Downloads the GitTables files, and checks each against its SHA-256. |
 | [models/](models) | The trained models. |
+| [sq-model.md](sq-model.md) | The model for `sq`, and its test. |
+| [train_sq.py](train_sq.py) | Trains the model for `sq`. |
+| [test_sq.py](test_sq.py) | Tests it against `sq`'s rule on new files. |
