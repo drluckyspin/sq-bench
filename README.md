@@ -93,14 +93,15 @@ carol,Rome
 ```
 
 You can tell that `name,city` is a header because you know what the words mean. A tool that compares types sees four
-rows of text. We gave each tool this file, and then the same file without its first line:
+rows of text. We gave each tool this file, and then the same file without its header. (The benchmark removes 3 records,
+but that would leave only one row here.)
 
-| Tool                 | `people.csv`      | Without its first line |
-| -------------------- | ----------------- | ---------------------- |
-| `sq` v0.60.0         | Header (right)    | Header (wrong)         |
-| `sq` v0.59.0         | No header (wrong) | No header (right)      |
-| DuckDB 2.0.1         | Header (right)    | Header (wrong)         |
-| Python `csv.Sniffer` | No header (wrong) | Header (wrong)         |
+| Tool                 | `people.csv`      | Without its header |
+| -------------------- | ----------------- | ------------------ |
+| `sq` v0.60.0         | Header (right)    | Header (wrong)     |
+| `sq` v0.59.0         | No header (wrong) | No header (right)  |
+| DuckDB 2.0.1         | Header (right)    | Header (wrong)     |
+| Python `csv.Sniffer` | No header (wrong) | Header (wrong)     |
 
 No tool gets both right, which is why the benchmark needs thousands of files and always tests both copies.
 
@@ -135,8 +136,9 @@ make compare SQ_BIN=../sq/dist/sq BENCH_PROFILE=quick
 ```
 
 `make compare` checks your build's answers against the published v0.60.0 ones and lists files whose answer changed. It
-exits with an error if any did, so for a change that you meant to make, read the list rather than the exit code. The
-report then says whether the change helped.
+exits with an error if any did, so for a change that you meant to make, read the list rather than the exit code. In the
+list, 1 means the tool said "header" and 0 means "no header". So a `with_header` copy that goes from 0 to 1 got better,
+and so did a `no_header` copy that goes from 1 to 0.
 
 If you rebuild `sq` and test again, delete the earlier directory in `runs/` first. The benchmark won't mix answers from
 two builds in one report.
