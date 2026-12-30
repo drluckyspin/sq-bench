@@ -11,7 +11,7 @@ publishers are split into 8 groups, and each group is scored by a model trained 
 **Wiki** is only for testing. All of its files start with the columns `label` and `description`, which would be
 too easy, so there's also a version without those two.
 
-**GitTables** is the real test: 4,323 CSV files from GitHub, from 71 topics. No rule or model was made with
+**GitTables** is the real test: 4,323 CSV files from GitHub, from 70 topics. No rule or model was made with
 them. Files that look alike are limited, as [gittables.py](gittables.py) explains.
 
 As in the paper, every file is tested twice: as it is, and without its first three rows. Two sorts of file are

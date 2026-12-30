@@ -1,0 +1,220 @@
+{
+ "rules": {
+  "base": {
+   "all": [
+    49,
+    62
+   ],
+   "text": [
+    120,
+    761
+   ]
+  },
+  "commas": {
+   "all": [
+    61,
+    61
+   ],
+   "text": [
+    122,
+    761
+   ]
+  },
+  "index": {
+   "all": [
+    76,
+    72
+   ],
+   "text": [
+    122,
+    760
+   ]
+  },
+  "money": {
+   "all": [
+    56,
+    62
+   ],
+   "text": [
+    122,
+    761
+   ]
+  },
+  "repeat-fill": {
+   "all": [
+    74,
+    75
+   ],
+   "text": [
+    113,
+    996
+   ]
+  },
+  "repeat-words": {
+   "all": [
+    77,
+    72
+   ],
+   "text": [
+    122,
+    768
+   ]
+  },
+  "rules": {
+   "all": [
+    49,
+    62
+   ],
+   "text": [
+    120,
+    769
+   ]
+  },
+  "sq": {
+   "all": [
+    77,
+    72
+   ],
+   "text": [
+    122,
+    760
+   ]
+  },
+  "years": {
+   "all": [
+    67,
+    72
+   ],
+   "text": [
+    120,
+    760
+   ]
+  }
+ },
+ "models": {
+  "shape": {
+   "errors": {
+    "all": [
+     61,
+     32
+    ],
+    "text": [
+     207,
+     125
+    ]
+   },
+   "threshold": 0.6,
+   "penalty": 0.03,
+   "weights": 39,
+   "bytes": 382
+  },
+  "letters": {
+   "errors": {
+    "all": [
+     51,
+     35
+    ],
+    "text": [
+     147,
+     132
+    ]
+   },
+   "threshold": 0.5,
+   "penalty": 0.01,
+   "weights": 4135,
+   "bytes": 37160
+  },
+  "vectors": {
+   "errors": {
+    "all": [
+     61,
+     42
+    ],
+    "text": [
+     286,
+     212
+    ]
+   },
+   "threshold": 0.55,
+   "penalty": 0.01,
+   "weights": 134,
+   "bytes": 1160
+  },
+  "letters+vectors": {
+   "errors": {
+    "all": [
+     51,
+     37
+    ],
+    "text": [
+     112,
+     154
+    ]
+   },
+   "threshold": 0.35,
+   "penalty": 0.01,
+   "weights": 4269,
+   "bytes": 38434
+  },
+  "trees": {
+   "errors": {
+    "all": [
+     59,
+     22
+    ],
+    "text": [
+     141,
+     96
+    ]
+   },
+   "threshold": 0.65,
+   "penalty": null,
+   "weights": null,
+   "bytes": 43583
+  },
+  "minilm-paper": {
+   "errors": {
+    "all": [
+     68,
+     44
+    ],
+    "text": [
+     300,
+     430
+    ]
+   },
+   "threshold": 0.45,
+   "penalty": 0.1,
+   "weights": 6,
+   "bytes": 143
+  },
+  "minilm": {
+   "errors": {
+    "all": [
+     58,
+     41
+    ],
+    "text": [
+     182,
+     130
+    ]
+   },
+   "threshold": 0.55,
+   "penalty": 0.01,
+   "weights": 774,
+   "bytes": 6211
+  }
+ },
+ "copies": {
+  "all header": 8338,
+  "all data": 8352,
+  "text header": 8036,
+  "text data": 8037
+ },
+ "asked": {
+  "text header": 7958,
+  "text data": 2446,
+  "all header": 512,
+  "all data": 74
+ }
+}
