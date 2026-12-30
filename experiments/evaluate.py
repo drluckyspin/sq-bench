@@ -21,7 +21,8 @@ from train import CANDIDATES, DATA, HERE, run_headerlab
 LABELS = HERE / "samples/gittables-labels.csv"
 RESULTS = HERE / "results"
 RANDOM = 300
-RULES = ["sq", "repeat-fill", "repeat-words", "commas", "money", "years", "index", "rules"]
+# `base` is the last three together. The models build on it. `rules` is `base` and `repeat-words`.
+RULES = ["sq", "repeat-fill", "repeat-words", "commas", "money", "years", "index", "base", "rules"]
 MODELS = list(CANDIDATES)
 DATASETS = {
     "wiki": [],
@@ -67,11 +68,11 @@ def answers(name):
         return [json.loads(line) for line in fh]
 
 
-def read_labels():
+def read_labels(column="label"):
     if not LABELS.exists():
         return {}
     with open(LABELS, newline="") as fh:
-        return {r["id"]: r["label"] for r in csv.DictReader(fh)}
+        return {r["id"]: r[column] for r in csv.DictReader(fh) if r[column]}
 
 
 def usable_files():
@@ -145,12 +146,25 @@ def score_gittables():
     for b in range(BOOTSTRAPS):
         pick = rng.integers(len(files), size=len(files))
         draws[b] = (stripped + native)[pick].sum(0) + rng.choice(shared, len(shared)).mean() * len(files)
-    best = names.index("rules")
-    fewer = 1 - draws / draws[:, [best]]
+    # Models have to beat the rules that turn out best here, which is a harder test than picking them first.
+    best = min(range(len(RULES)), key=lambda i: total[i])
+
+    def fewer(a, b):
+        """How many percent fewer errors candidate a makes than b, with a 95% interval."""
+        return [round(100 * v, 1) for v in
+                (1 - total[a] / total[b], *np.percentile(1 - draws[:, a] / draws[:, b], [2.5, 97.5]))]
+
+    # 42 files are sheets of one kind of workbook, and candidates either get all of them right or none.
+    others = np.array(["_xls_" not in r["id"] for r in files])
+    without = (stripped + native)[others].sum(0) + shared.mean() * others.sum()
     copies = Counter(labels[r["id"]] for r in random300)
     missed = np.array([[r["id"] in differs and labels[r["id"]] == "header" and wrong(r, n) for n in names]
                        for r in files]).sum(0)
+    second = read_labels("second_label")
     return dict(
+        second_reader=dict(files=len(second), agrees=sum(labels[i] == v for i, v in second.items())),
+        best_rules=RULES[best],
+        trees_against_shape=fewer(names.index("trees"), names.index("shape")),
         files=len(files), unclear=len(unclear), differ=len(differs),
         random={k: copies[k] for k in ("header", "data")},
         shared_errors_in_random=int(shared.sum()),
@@ -160,8 +174,8 @@ def score_gittables():
             headers_missed=int(missed[i]), data_read_as_header=int(native[:, i].sum() - missed[i]),
             errors_estimate=round(total[i], 1), percent_wrong=round(100 * total[i] / (2 * len(files)), 2),
             wrong_in_random=int(sum(wrong(r, n) for r in random300)),
-            fewer_errors_than_rules=[round(100 * v, 1) for v in
-                                     (1 - total[i] / total[best], *np.percentile(fewer[:, i], [2.5, 97.5]))],
+            fewer_errors_than_best_rules=fewer(i, best),
+            fewer_errors_without_look_alikes=round(100 * (1 - without[i] / without[:len(RULES)].min()), 1),
         ) for i, n in enumerate(names)})
 
 
@@ -200,15 +214,16 @@ def tables(out):
               % (format(g["files"], ","), format(g["differ"], ",")),
               "",
               "| Candidate | Headers missed | Data read as header | Same, first rows removed "
-              "| Wrong | Fewer errors than `rules` (95% interval) |", "|---|---|---|---|---|---|"]
+              "| Wrong | Fewer errors than `%s` (95%% interval) |" % g["best_rules"], "|---|---|---|---|---|---|"]
     for n, c in g["candidates"].items():
         lines.append("| %s | %d | %d | %d | %.2f%% | %.0f%% (%.0f to %.0f) |" % (
             n, c["headers_missed"], c["data_read_as_header"], c["stripped_read_as_header"],
-            c["percent_wrong"], *c["fewer_errors_than_rules"]))
+            c["percent_wrong"], *c["fewer_errors_than_best_rules"]))
     lines += ["",
               "\"Wrong\" adds an estimate of the mistakes that all candidates share: %d in the random %d "
               "files that were read, so about %.0f in all."
-              % (g["shared_errors_in_random"], sum(g["random"].values()), g["shared_errors_estimate"]), ""]
+              % (g["shared_errors_in_random"], sum(g["random"].values()), g["shared_errors_estimate"]), "",
+              "`trees` makes %.0f%% fewer errors than `shape` (%.0f to %.0f)." % tuple(g["trees_against_shape"]), ""]
     return "\n".join(lines)
 
 
