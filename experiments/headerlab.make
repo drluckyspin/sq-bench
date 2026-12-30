@@ -11,7 +11,7 @@
 HEADERLAB_DIR := experiments/headerlab
 HEADERLAB_RUN := .venv-headerlab/bin/python -W ignore
 
-.PHONY: headerlab ## Rerun the header experiments. Needs Go, `make fetch` and about an hour.
+.PHONY: headerlab ## Rerun the header experiments. Needs Go, and `make fetch` first.
 headerlab: headerlab_deps headerlab_build
 	@$(LOGGER) log_separator
 	@$(LOGGER) log_info "Preparing the data"

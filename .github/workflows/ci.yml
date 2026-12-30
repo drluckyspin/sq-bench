@@ -25,3 +25,8 @@ jobs:
       - run: make deps
       - run: make check
       - run: make ci
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: experiments/headerlab/go.mod
+          cache-dependency-path: experiments/headerlab/go.sum
+      - run: make headerlab-test
