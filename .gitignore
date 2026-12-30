@@ -2,6 +2,7 @@
 .env.bak*
 .env.new
 .venv/
+.venv-headerlab/
 bin/
 /data/
 /data-*/

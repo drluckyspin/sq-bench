@@ -42,7 +42,7 @@ help:
 	@echo ""
 	@$(LOGGER) grep -hE '^.PHONY: .*?## .*$$' $(MAKEFILE_LIST) | sort | \
 		awk -v dim="$$(printf "$$DIM")" -v reset="$$(printf "$$RESET")" \
-		'BEGIN {FS = ".PHONY: | ## "}; {printf " %-12s %s- %s%s\n", $$2, dim, $$3, reset}'
+		'BEGIN {FS = ".PHONY: | ## "}; {printf " %-14s %s- %s%s\n", $$2, dim, $$3, reset}'
 	@echo ""
 	@$(LOGGER) log_info "Quick start"
 	@echo " make deps && make check && make quick"
@@ -154,7 +154,7 @@ lock: check_uv
 .PHONY: clean ## Remove .venv and caches. Keeps downloads and results.
 clean:
 	@$(LOGGER) log_info "Removing .venv and caches"
-	@rm -rf .venv .ruff_cache bench/__pycache__ tests/__pycache__
+	@rm -rf .venv .venv-headerlab .ruff_cache bench/__pycache__ experiments/__pycache__ tests/__pycache__
 
 .PHONY: clean-all ## Also remove bin/, data/ and runs/. You'd have to download everything again.
 clean-all: clean

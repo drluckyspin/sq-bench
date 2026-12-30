@@ -26,9 +26,9 @@ machine.
 ## Results
 
 <!-- markdownlint-disable-next-line MD033 -->
-<img src="docs/images/header-detection.png" height="480" alt="Results for sq v0.60.0. Wiki accuracy: sq 98.71%, Python Sniffer 92.03%, DuckDB 79.55%. Data.gov accuracy: sq 97.45%, Python Sniffer 94.78%, DuckDB 93.20%.">
+<img src="docs/images/header-detection.png" height="480" alt="Results for sq v0.60.1. Wiki accuracy: sq 98.71%, Python Sniffer 92.03%, DuckDB 79.55%. Data.gov accuracy: sq 97.45%, Python Sniffer 94.78%, DuckDB 93.20%.">
 
-- `sq` v0.60.0 is the most accurate of the three tools on both datasets.
+- `sq` v0.60.1 is the most accurate of the three tools on both datasets. Its answers are the same as v0.60.0's.
 - The new rule has a cost. On Wiki, `sq` went from missing 39.02% of headers to 1.90%, but it now reads data as a header
   in 0.68% of headerless files, up from 0.19%.
 - DuckDB almost never misses a header, because it assumes there is one when every column is text. That's also why it
@@ -36,9 +36,12 @@ machine.
 - The paper's own detector still beats all three, going by its published numbers. When simple checks can't settle a
   file, it compares text embeddings and then asks an LLM.
 
-[`results-v0.60.0/`](results-v0.60.0/NOTES.md) has the full numbers. The
-[notes on the build before it](results-master-fd6fa77e/NOTES.md#remaining-misses) explain the headers that `sq` still
-misses.
+[`results-v0.60.1/`](results-v0.60.1/NOTES.md) has the full numbers. The
+[notes on the build before v0.60.0](results-master-fd6fa77e/NOTES.md#remaining-misses) explain the headers that `sq`
+still misses.
+
+[`experiments/`](experiments/README.md) tests what would make `sq` better at this: changes to its rule, and models small
+enough to ship inside it.
 
 The benchmark also turned up two bugs in how `sq` v0.59.0 loaded files: a hang when a column name contained a line
 break, and an error on some blank column names. Both are fixed in v0.60.0
@@ -53,7 +56,7 @@ git clone https://github.com/drluckyspin/sq-bench && cd sq-bench
 make deps      # install Python and the packages in .venv, and sq in bin/
 make check     # is everything installed? This changes nothing.
 make quick     # about 500 files per dataset
-make compare NEW=runs/v0.60.0-quick   # did you get the published answers?
+make compare NEW=runs/v0.60.1-quick   # did you get the published answers?
 ```
 
 `make quick` needs about 4 GB of disk. Once the files are downloaded, it takes about 2 minutes on an Apple silicon Mac.
@@ -98,7 +101,7 @@ but that would leave only one row here.)
 
 | Tool                 | `people.csv`      | Without its header |
 | -------------------- | ----------------- | ------------------ |
-| `sq` v0.60.0         | Header (right)    | Header (wrong)     |
+| `sq` v0.60.1         | Header (right)    | Header (wrong)     |
 | `sq` v0.59.0         | No header (wrong) | No header (right)  |
 | DuckDB 2.0.1         | Header (right)    | Header (wrong)     |
 | Python `csv.Sniffer` | No header (wrong) | Header (wrong)     |
@@ -135,7 +138,7 @@ make quick SQ_BIN=../sq/dist/sq
 make compare SQ_BIN=../sq/dist/sq BENCH_PROFILE=quick
 ```
 
-`make compare` checks your build's answers against the published v0.60.0 ones. For each tool and dataset, it lists the
+`make compare` checks your build's answers against the published v0.60.1 ones. For each tool and dataset, it lists the
 first 10 answers that changed, as `published -> yours`, and counts the rest. It exits with an error if any changed, so
 for a change that you meant to make, read the list rather than the exit code.
 
@@ -158,7 +161,7 @@ change:
 
 | Setting      | Default            | What it does                                             |
 | ------------ | ------------------ | -------------------------------------------------------- |
-| `SQ_VERSION` | `0.60.0`           | The `sq` release to test                                 |
+| `SQ_VERSION` | `0.60.1`           | The `sq` release to test                                 |
 | `SQ_BIN`     | blank              | Tests this binary instead of a release                   |
 | `DATASETS`   | `wiki datagov`     | Which files to test                                      |
 | `METHODS`    | `sq duckdb python` | Which tools to test                                      |
@@ -220,7 +223,8 @@ answers. You also can't lower `WIKI_LIMIT` or `DATAGOV_N`, which would drop file
 
 | Directory                                                      | What was tested                                                                                                       |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| [`results-v0.60.0/`](results-v0.60.0/NOTES.md)                 | `sq` v0.60.0, the latest                                                                                              |
+| [`results-v0.60.1/`](results-v0.60.1/NOTES.md)                 | `sq` v0.60.1, the latest                                                                                              |
+| [`results-v0.60.0/`](results-v0.60.0/NOTES.md)                 | `sq` v0.60.0, with the same answers                                                                                   |
 | [`results-master-fd6fa77e/`](results-master-fd6fa77e/NOTES.md) | `sq` master from just before v0.60.0, with an analysis of the remaining mistakes                                      |
 | [`results/`](results/NOTES.md)                                 | `sq` v0.59.0, DuckDB 2.0.1 and Python 3.12.3. Later runs tested only `sq`, and reuse these DuckDB and Python answers. |
 
@@ -236,14 +240,15 @@ on Linux and macOS for every pull request.
 | ------------------------ | ----------------------------------------------------------------------- |
 | `bench/`                 | The benchmark, in Python. `python -m bench` is what the Makefile calls. |
 | `config/`                | The pinned settings, and the smaller limits that `make quick` uses      |
+| `experiments/`           | Ways to improve the header rule in `sq`, in Go and Python               |
 | `samples/`               | The pinned list of Data.gov files                                       |
 | `scripts/`               | Shell helpers for logging and for checking `.env`                       |
 | `tests/`                 | Unit tests, which need no network and no `sq`                           |
 | `results*/`              | Published runs                                                          |
 | `data/`, `runs/`, `bin/` | Downloads, your own runs and `sq` binaries. Git ignores them.           |
 
-To change a dependency, edit `pyproject.toml` and run `make lock`. If you use a coding agent, [`AGENTS.md`](AGENTS.md)
-has the rules it should follow.
+To change a dependency, edit `pyproject.toml` and run `make lock`. The code in `experiments/` has its own tests, which
+need Go: `make headerlab-test`. If you use a coding agent, [`AGENTS.md`](AGENTS.md) has the rules it should follow.
 
 [`docs/landing-in-sq.md`](docs/landing-in-sq.md) proposes moving a faster version of this check into the `sq` repo, so
 that CI can catch a change that makes detection worse.

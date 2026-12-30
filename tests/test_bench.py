@@ -6,13 +6,19 @@ import hashlib
 import io
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
 from bench import __main__ as cli
 from bench import compare, config, fetch_datagov, fetch_sq, make_pairs, run_detect, score
+
+sys.path.append(str(config.ROOT / "experiments"))
+import gittables  # noqa: E402
+import trim  # noqa: E402
 
 
 class TempDirTest(unittest.TestCase):
@@ -324,6 +330,45 @@ class Pairs(unittest.TestCase):
     def test_removes_whole_records(self):
         lines, ends, _ = make_pairs.split_records('id,note\r\n1,"one\ntwo"\r\n\r\n2,b\r\n3,c\r\n4,d\r\n')
         self.assertEqual("".join(lines[ends[2]:]), "3,c\r\n4,d\r\n")
+
+
+class Experiments(TempDirTest):
+    def test_refuses_to_train_on_quick_data(self):
+        """`make quick` leaves pairs.csv with a few files, and training on them would replace the models."""
+        (self.dir / "datagov").mkdir()
+        (self.dir / "a.csv").write_text("x,y\n1,2\n")
+        pairs = self.dir / "datagov/pairs.csv"
+        with mock.patch.object(trim, "BENCH_DATA", self.dir), \
+                mock.patch.object(trim, "published_files", lambda _: {"a", "b", "c", "d"}):
+            with self.assertRaisesRegex(SystemExit, "make fetch"):
+                list(trim.benchmark_files("datagov"))
+            pairs.write_text("id,copy,path\na,with_header,a.csv\n")
+            with self.assertRaisesRegex(SystemExit, "only 1 of the 4"):
+                list(trim.benchmark_files("datagov"))
+            pairs.write_text("id,copy,path\na,with_header,a.csv\nb,with_header,a.csv\n")
+            self.assertEqual([r[0] for r in trim.benchmark_files("datagov")], ["a", "b"])
+
+    def test_new_gittables_list_has_only_new_files(self):
+        """A list from another seed is for testing on files that no candidate was judged on."""
+        with zipfile.ZipFile(self.dir / "topic.zip", "w") as zf:
+            for name in ("one", "two", "three"):
+                zf.writestr(name + ".csv", "%s,b\n" % name + "1,2\n" * 4)
+        published, again, new = (self.dir / n for n in ("published.csv", "again.csv", "new.csv"))
+        with mock.patch.object(gittables, "archives", lambda: [("topic", 1, "")]), \
+                mock.patch.object(gittables, "download", lambda *_: self.dir / "topic.zip"), \
+                mock.patch.object(gittables, "SAMPLE", published), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with mock.patch.object(gittables, "MAX_FILES", 2):
+                gittables.draw(gittables.SEED, published)
+                gittables.draw(gittables.SEED, again)
+            gittables.draw("another seed", new)
+            with self.assertRaisesRegex(SystemExit, "exists"):
+                gittables.draw("another seed", new)
+            gittables.draw("third seed", self.dir / "none.csv", new)
+        self.assertEqual(gittables.read_list(self.dir / "none.csv"), [])
+        self.assertEqual(published.read_text(), again.read_text())
+        old, fresh = ({r["name"] for r in gittables.read_list(p)} for p in (published, new))
+        self.assertEqual((len(old), len(fresh), old & fresh), (2, 1, set()))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,16 @@
+{
+  "sq": "v0.60.1",
+  "sq_sha256": "521354497ffba04f4413b4ae6ed277bffd993990426ccd09c24a169f1356f206",
+  "duckdb": "2.0.1",
+  "python": "3.12.3",
+  "platform": "Linux-6.12.120+-x86_64-with-glibc2.39",
+  "harness": "367d5f5",
+  "settings": {
+    "DATASETS": "wiki datagov",
+    "METHODS": "sq",
+    "WIKI_LIMIT": "0",
+    "DATAGOV_N": "10000",
+    "DATAGOV_SAMPLE": "samples/datagov-2026-12.csv",
+    "SQ_TIMEOUT": "60"
+  }
+}
