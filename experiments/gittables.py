@@ -2,11 +2,12 @@
 
 Run it with .venv-headerlab/bin/python, which `make headerlab` creates:
 
-    experiments/gittables.py fetch [LIST]       # download the files, and check each against its checksum
-    experiments/gittables.py draw SEED LIST     # pick files that aren't in the published list, for a new test
+    experiments/gittables.py fetch [LIST]             # download the files, and check their checksums
+    experiments/gittables.py draw SEED LIST [OLD...]  # pick files for a new test
 
-LIST is a CSV file. The published one is samples/gittables-2026-12.csv, and SEED can be any text. With the
-published list's own seed, draw picks that list again.
+LIST is a CSV file. The published one is samples/gittables-2026-12.csv, and SEED can be any text. draw leaves
+out the published files and those in the OLD lists. With the published list's own seed, and no OLD lists, it
+picks that list again.
 
 GitTables 1M has CSV files from GitHub repositories with an open license, sorted by topic. It's CC0:
 https://zenodo.org/records/6515973. The sample is from the topics with archives of up to 60 MB, because
@@ -118,12 +119,13 @@ def dataset(sample):
     return "gittables" if sample.resolve() == SAMPLE.resolve() else "gittables-" + sample.stem
 
 
-def draw(seed, out):
+def draw(seed, out, *old):
     if out.exists():
         sys.exit("ERROR: %s exists. Pick another name." % out)
     picked, alike = [], {}
     # A new test needs files that no rule or model has been judged on.
-    seen = set() if seed == SEED else {r["sha256"] for r in read_list(SAMPLE)}
+    old = old if seed == SEED else (SAMPLE, *old)
+    seen = {r["sha256"] for path in old for r in read_list(path)}
     for topic, size, md5 in sorted(archives()):
         if size > MAX_ZIP:
             continue
@@ -177,8 +179,8 @@ def files(sample):
 
 def main():
     command, *args = sys.argv[1:] or [""]
-    if command == "draw" and len(args) == 2:
-        draw(args[0], Path(args[1]))
+    if command == "draw" and len(args) >= 2:
+        draw(args[0], *map(Path, args[1:]))
     elif command == "fetch" and len(args) < 2:
         sample = Path(args[0]) if args else SAMPLE
         write(DATA / (dataset(sample) + ".jsonl.gz"), files(sample))

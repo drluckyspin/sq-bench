@@ -198,6 +198,8 @@ def main():
             e = errors(scored, answers[~title])
             if e["all"][1] + e["text"][1] <= limit:
                 options.append((sum(map(sum, e.values())), -threshold, e))
+        if not options:
+            sys.exit("ERROR: %s reads more data as headers than sq does at every threshold" % name)
         total, threshold, e = min(options, key=lambda o: o[:2])
         model = dict(name=name, features=features, threshold=-threshold)
         if always:

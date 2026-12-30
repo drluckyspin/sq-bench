@@ -143,12 +143,14 @@ finish, add a label for each to [samples/gittables-labels.csv](samples/gittables
 
 ### Test on new files
 
-After a change to a rule or a model, test it on files that nobody has looked at. The same topics have about 1,300
-left. These commands leave the published list, labels and results alone:
+After a change to a rule or a model, test it on files that nobody has looked at. A draw from the same topics finds
+about 1,300. Use each list for one test, and add the earlier lists to the end of the next `draw`, which leaves their
+files out. These commands leave the published list, labels and results alone:
 
 ```bash
-make headerlab_build
+make headerlab_deps headerlab_build
 alias lab=".venv-headerlab/bin/python"
+lab experiments/embeddings.py                       # download the word vectors and MiniLM
 lab experiments/gittables.py draw my-seed new.csv   # pick files that aren't in the published list
 lab experiments/gittables.py fetch new.csv
 lab experiments/evaluate.py run new.csv

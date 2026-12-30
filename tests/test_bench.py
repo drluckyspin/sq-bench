@@ -364,6 +364,8 @@ class Experiments(TempDirTest):
             gittables.draw("another seed", new)
             with self.assertRaisesRegex(SystemExit, "exists"):
                 gittables.draw("another seed", new)
+            gittables.draw("third seed", self.dir / "none.csv", new)
+        self.assertEqual(gittables.read_list(self.dir / "none.csv"), [])
         self.assertEqual(published.read_text(), again.read_text())
         old, fresh = ({r["name"] for r in gittables.read_list(p)} for p in (published, new))
         self.assertEqual((len(old), len(fresh), old & fresh), (2, 1, set()))
