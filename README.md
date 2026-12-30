@@ -135,10 +135,12 @@ make quick SQ_BIN=../sq/dist/sq
 make compare SQ_BIN=../sq/dist/sq BENCH_PROFILE=quick
 ```
 
-`make compare` checks your build's answers against the published v0.60.0 ones and lists files whose answer changed. It
-exits with an error if any did, so for a change that you meant to make, read the list rather than the exit code. In the
-list, 1 means the tool said "header" and 0 means "no header". So a `with_header` copy that goes from 0 to 1 got better,
-and so did a `no_header` copy that goes from 1 to 0.
+`make compare` checks your build's answers against the published v0.60.0 ones. For each tool and dataset, it lists the
+first 10 answers that changed, as `published -> yours`, and counts the rest. It exits with an error if any changed, so
+for a change that you meant to make, read the list rather than the exit code.
+
+In the list, 1 means the tool said "header", 0 means "no header", and anything else is an error, such as `timeout`. So a
+`with_header` copy that goes from 0 to 1 got better, and so did a `no_header` copy that goes from 1 to 0.
 
 If you rebuild `sq` and test again, delete the earlier directory in `runs/` first. The benchmark won't mix answers from
 two builds in one report.
