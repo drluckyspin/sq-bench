@@ -29,8 +29,11 @@ SUFFIX = "_csv_licensed.zip"
 SEED = "sq-bench-gittables-2026-12"
 MAX_ZIP = 60_100_000
 MAX_FILES = 5000
-MAX_PER_TOPIC = 250
-MAX_ALIKE = 2   # files with the same first row, or with the same name apart from its numbers
+MAX_PER_TOPIC = 400
+# The most files with the same first row, with the same name apart from its numbers, and with the same kinds
+# of values in their first three rows. Without the last, hundreds are from a few sets, such as reviews of
+# schools, that are all alike.
+MAX_ALIKE = dict(row=2, name=2, kinds=5)
 
 
 def archives():
@@ -68,7 +71,7 @@ def download(topic, md5):
 
 
 def usable(raw):
-    """The first row, if this is a comma-separated table with two or more columns, or None."""
+    """The first three rows, if this is a comma-separated table with two or more columns, or None."""
     try:
         text = raw.decode("utf-8-sig")
         trimmed = trim(io.StringIO(text, newline=""))
@@ -77,7 +80,18 @@ def usable(raw):
         return None
     if not rows or len(rows[0]) < 2 or len({len(r) for r in rows}) > 1:
         return None
-    return rows[0]
+    return rows[:3]
+
+
+def kind(value):
+    value = value.strip()
+    if not value:
+        return "blank"
+    if not any(c.isalpha() for c in value):
+        return "number"
+    if any(c.isdigit() for c in value):
+        return "mixed"
+    return "text" if " " in value else "word"
 
 
 def name_pattern(name):
@@ -97,12 +111,13 @@ def draw():
             for name in names:
                 raw = zf.read(name)
                 sha = hashlib.sha256(raw).hexdigest()
-                first = usable(raw)
-                if first is None or sha in seen:
+                rows = usable(raw)
+                if rows is None or sha in seen:
                     continue
-                keys = [("row", tuple(c.strip().lower() for c in first)),
-                        ("name", name_pattern(name), len(first))]
-                if any(alike.get(k, 0) >= MAX_ALIKE for k in keys):
+                keys = [("row", tuple(c.strip().lower() for c in rows[0])),
+                        ("name", name_pattern(name), len(rows[0])),
+                        ("kinds", len(rows[0]), *(kind(c) for row in rows for c in row[:12]))]
+                if any(alike.get(k, 0) >= MAX_ALIKE[k[0]] for k in keys):
                     continue
                 for k in keys:
                     alike[k] = alike.get(k, 0) + 1
