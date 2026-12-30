@@ -89,6 +89,9 @@ update.
 
 Starting with Wiki alone avoids the Data.gov license question. Data.gov can be added later.
 
+[`experiments/`](../experiments/README.md) tested what would make the rule itself better. Its first advice,
+three small rule changes, would be a good first use of the tool: the PR's diff would show the effect.
+
 ## Questions for Neil
 
 1. Is `tools/headerbench` the right place, or would you rather have a test in `drivers/csv`?
