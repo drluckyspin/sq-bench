@@ -7,6 +7,9 @@ Run it with .venv-headerlab/bin/python, which `make headerlab` creates:
     experiments/evaluate.py unread   # GitTables files that candidates disagree on and nobody has read
     experiments/evaluate.py report   # write results/results.json and results/tables.md
 
+`run`, `unread` and `report` also take a list from `gittables.py draw`, to test on new files. For new.csv,
+they use only those files, and new-labels.csv and new-results.json beside it.
+
 GitTables doesn't say which files have a header, so people (or an AI) have to read them. That's done for a
 random 300, and for every file that the candidates disagree on. `unread` doesn't show who said what.
 """
@@ -16,8 +19,10 @@ import itertools
 import json
 import sys
 from collections import Counter
+from pathlib import Path
 
 import embeddings
+import gittables
 import numpy as np
 from paths import BENCH_DATA, PUBLISHED
 from train import CANDIDATES, DATA, HERE, run_headerlab
@@ -26,6 +31,7 @@ from bench.compare import drifted
 
 LABELS = HERE / "samples/gittables-labels.csv"
 RESULTS = HERE / "results"
+GITTABLES = "gittables"   # or the name of another list
 RANDOM = 300
 # `base` is the last three together. The models build on it. `rules` is `base` and `repeat-words`.
 RULES = ["sq", "repeat-fill", "repeat-words", "commas", "money", "years", "index", "base", "rules"]
@@ -40,14 +46,14 @@ BOOTSTRAPS = 10000
 
 
 def run():
-    for name, flags in DATASETS.items():
+    for name, flags in DATASETS.items() if GITTABLES in DATASETS else [(GITTABLES, [])]:
         run_dataset(name, flags)
 
 
 def run_dataset(name, flags):
     in_go = [m for m in MODELS if not m.startswith("minilm")]
     paths = ",".join(str(HERE / "models" / (m + ".json")) for m in in_go)
-    top = ["-top"] if name == "gittables" else []   # MiniLM is too slow for all of Wiki
+    top = ["-top"] if name == GITTABLES else []   # MiniLM is too slow for all of Wiki
     rows = run_headerlab(name.removesuffix("-hidden"), DATA / (name + "-run.jsonl"), "-views", "all",
                          "-vectors", embeddings.MODELS / "potion-base-2M", "-models", paths, *flags, *top)
     if top:
@@ -108,13 +114,13 @@ def read_labels(column="label"):
     if not LABELS.exists():
         return {}
     with open(LABELS, newline="") as fh:
-        return {r["id"]: r[column] for r in csv.DictReader(fh) if r[column]}
+        return {r["id"]: r[column] for r in csv.DictReader(fh) if r.get(column)}
 
 
 def usable_files():
     """GitTables files, in their random order, that sq can read, and that don't start with a title."""
-    bad = {r["id"] for r in answers("gittables") if r.get("error") or r.get("title")}
-    return [r for r in answers("gittables") if r["copy"] == "header" and r["id"] not in bad]
+    bad = {r["id"] for r in answers(GITTABLES) if r.get("error") or r.get("title")}
+    return [r for r in answers(GITTABLES) if r["copy"] == "header" and r["id"] not in bad]
 
 
 def to_read(files):
@@ -127,13 +133,14 @@ def unread():
     labels = read_labels()
     ids = [i for i in to_read(usable_files()) if i not in labels]
     show(ids)
-    print("%d files to read. Add them to %s as header, data or unclear." % (len(ids), LABELS.name))
+    print("%d files to read. Add them to %s, with the columns id and label: header, data or unclear."
+          % (len(ids), LABELS))
 
 
 def show(ids):
     wanted = set(ids)
     text = {}
-    with gzip.open(DATA / "gittables.jsonl.gz", "rt", encoding="utf-8") as fh:
+    with gzip.open(DATA / (GITTABLES + ".jsonl.gz"), "rt", encoding="utf-8") as fh:
         for line in fh:
             r = json.loads(line)
             if r["id"] in wanted:
@@ -159,9 +166,10 @@ def score_gittables():
     missing = [i for i in to_read(files) if i not in labels]
     if missing:
         sys.exit("ERROR: %d files haven't been read. List them with:\n"
-                 "       .venv-headerlab/bin/python experiments/evaluate.py unread" % len(missing))
+                 "       .venv-headerlab/bin/python experiments/evaluate.py unread%s"
+                 % (len(missing), "" if GITTABLES in DATASETS else " LIST"))
     names = RULES + MODELS
-    cut = {r["id"]: r for r in answers("gittables") if r["copy"] == "data"}
+    cut = {r["id"]: r for r in answers(GITTABLES) if r["copy"] == "data"}
     unclear = {i for i in to_read(files) if labels[i] == "unclear"}
     random300 = [r for r in files[:RANDOM] if r["id"] not in unclear]
     files = [r for r in files if r["id"] not in unclear]
@@ -220,7 +228,21 @@ def score_gittables():
         ) for i, n in enumerate(names)})
 
 
+def use_list(path):
+    """Test on another list, away from the published one's labels and results."""
+    global GITTABLES, LABELS
+    GITTABLES = gittables.dataset(path)
+    if GITTABLES not in DATASETS:
+        LABELS = path.with_name(path.stem + "-labels.csv")
+
+
 def report():
+    if GITTABLES not in DATASETS:
+        scores = score_gittables()
+        LABELS.with_name(LABELS.name.replace("-labels.csv", "-results.json")).write_text(
+            json.dumps(scores, indent=1) + "\n")
+        print("\n".join(gittables_table(scores)))
+        return
     crossval = json.loads((RESULTS / "crossval.json").read_text())
     in_go = RULES + [m for m in MODELS if not m.startswith("minilm")]
     out = dict(
@@ -248,8 +270,11 @@ def tables(out):
             wrong = 100 * (missed + false) / (s["headers"] + s["data"])
             lines.append("| %s | %s | %s | %.2f%% |" % (n, format(missed, ","), format(false, ","), wrong))
         lines.append("")
-    g = out["gittables"]
-    lines += ["## GitTables", "",
+    return "\n".join(lines + gittables_table(out["gittables"]))
+
+
+def gittables_table(g):
+    lines = ["## GitTables", "",
               "%s files, each as it is and without its first three rows. Candidates disagree on %s of the "
               "files as they are, and each of those was read."
               % (format(g["files"], ","), format(g["differ"], ",")),
@@ -269,11 +294,14 @@ def tables(out):
               % (g["shared_errors_in_random"], sum(g["random"].values()), g["shared_errors_estimate"]), "",
               "`trees` makes %.0f%% fewer errors than `shape` (%.0f to %.0f)."
               % tuple(g["trees_against_shape"]), ""]
-    return "\n".join(lines)
+    return lines
 
 
 if __name__ == "__main__":
     commands = dict(run=run, check=check, unread=unread, report=report)
-    if len(sys.argv) < 2 or sys.argv[1] not in commands:
+    command, *args = sys.argv[1:] or [""]
+    if command not in commands or len(args) > (command != "check"):
         sys.exit(__doc__)
-    commands[sys.argv[1]]()
+    if args:
+        use_list(Path(args[0]))
+    commands[command]()

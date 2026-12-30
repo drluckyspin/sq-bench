@@ -59,13 +59,14 @@ copies and breaks 32.
 
 The weak spot is 11 of the 21 broken files. The likely fix is to keep `sq`'s answer when a text name sits over
 numbers. It isn't tested here, because the idea came from the GitTables mistakes, so testing it on the same files
-would prove nothing. It needs new files. `gittables.py draw` picks some that aren't in the published list, and
-`gittables.py fetch` downloads them. The same topics have about 1,300 left.
+would prove nothing. It needs [new files](#test-on-new-files).
 
 ## How it's tested
 
 **Data.gov** trains the models. Every score on it is for publishers that the model wasn't trained on: the
-publishers are split into 8 groups, and each group is scored by a model trained on the other 7.
+publishers are split into 8 groups, and each group is scored by a model trained on the other 7. But two settings
+of each model, its penalty and its threshold, were picked by those same scores. So its Data.gov scores are a
+little better than they would be on new files. That's not so for Wiki and GitTables.
 
 **Wiki** is only for testing. All of its files start with the columns `label` and `description`, which would be
 too easy, so there's also a version without those two.
@@ -95,7 +96,8 @@ These were written and committed before any candidate ran on GitTables.
 All of these have to be true. If no model passes, the advice is to change the rules only.
 
 - It makes at least 25% fewer errors on GitTables than the best rules, and the 95% interval for that is above zero.
-- It doesn't read more data rows as headers than `sq` does today, on any of the datasets.
+- It doesn't read more data rows as headers than `sq` does today, on any of the datasets. On Data.gov the
+  threshold is picked to meet this, so only Wiki and GitTables test it.
 - It's plain Go, adds at most 10 MB, and takes at most 5 ms per file.
 
 If several pass, the simplest wins, unless a larger one makes at least 25% fewer errors than that one too.
@@ -137,6 +139,21 @@ finish, add a label for each to [samples/gittables-labels.csv](samples/gittables
 ```bash
 .venv-headerlab/bin/python experiments/evaluate.py unread   # list the files
 .venv-headerlab/bin/python experiments/evaluate.py report   # after labeling them, write the results
+```
+
+### Test on new files
+
+After a change to a rule or a model, test it on files that nobody has looked at. The same topics have about 1,300
+left. These commands leave the published list, labels and results alone:
+
+```bash
+make headerlab_build
+alias lab=".venv-headerlab/bin/python"
+lab experiments/gittables.py draw my-seed new.csv   # pick files that aren't in the published list
+lab experiments/gittables.py fetch new.csv
+lab experiments/evaluate.py run new.csv
+lab experiments/evaluate.py unread new.csv          # list the files to label, in new-labels.csv
+lab experiments/evaluate.py report new.csv          # write new-results.json
 ```
 
 | Path | What it does |

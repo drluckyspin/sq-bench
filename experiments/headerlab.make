@@ -12,11 +12,11 @@ HEADERLAB_DIR := experiments/headerlab
 HEADERLAB_RUN := .venv-headerlab/bin/python -W ignore
 
 .PHONY: headerlab ## Rerun the header experiments. Needs Go, and `make fetch` first.
-headerlab: headerlab_deps headerlab_build
+headerlab: headerlab_deps
 	@$(HEADERLAB_RUN) experiments/locked.py $(MAKE) --no-print-directory headerlab_steps
 
 .PHONY: headerlab_steps
-headerlab_steps:
+headerlab_steps: headerlab_build
 	@$(LOGGER) log_separator
 	@$(LOGGER) log_info "Preparing the data"
 	@$(HEADERLAB_RUN) experiments/trim.py datagov wiki

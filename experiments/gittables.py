@@ -113,6 +113,11 @@ def read_list(path):
         return list(csv.DictReader(fh))
 
 
+def dataset(sample):
+    """The name of a list's files in the data folder. Each list has its own, so they can't get mixed up."""
+    return "gittables" if sample.resolve() == SAMPLE.resolve() else "gittables-" + sample.stem
+
+
 def draw(seed, out):
     if out.exists():
         sys.exit("ERROR: %s exists. Pick another name." % out)
@@ -175,7 +180,8 @@ def main():
     if command == "draw" and len(args) == 2:
         draw(args[0], Path(args[1]))
     elif command == "fetch" and len(args) < 2:
-        write(DATA / "gittables.jsonl.gz", files(Path(args[0]) if args else SAMPLE))
+        sample = Path(args[0]) if args else SAMPLE
+        write(DATA / (dataset(sample) + ".jsonl.gz"), files(sample))
     else:
         sys.exit(__doc__)
 
