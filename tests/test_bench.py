@@ -370,6 +370,25 @@ class Experiments(TempDirTest):
         old, fresh = ({r["name"] for r in gittables.read_list(p)} for p in (published, new))
         self.assertEqual((len(old), len(fresh), old & fresh), (2, 1, set()))
 
+    def test_larger_gittables_list_leaves_out_earlier_lists(self):
+        """A second draw from the larger topics must leave out the files of the first."""
+        with zipfile.ZipFile(self.dir / "topic.zip", "w") as zf:
+            for name in ("one", "two", "three"):
+                zf.writestr(name + ".csv", "%s,b\n" % name + "1,2\n" * 4)
+        published, first, second = (self.dir / n for n in ("published.csv", "first.csv", "second.csv"))
+        published.write_text("topic,name,sha256\n")
+        with mock.patch.object(gittables, "archives", lambda: [("topic", gittables.MAX_ZIP + 1, "")]), \
+                mock.patch.object(gittables, "download", lambda *_: self.dir / "topic.zip"), \
+                mock.patch.object(gittables, "SAMPLE", published), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with mock.patch.object(sys, "argv", ["gittables.py", "draw-larger", "seed", str(first)]):
+                gittables.main()
+            argv = ["gittables.py", "draw-larger", "other", str(second), str(first)]
+            with mock.patch.object(sys, "argv", argv):
+                gittables.main()
+        old, fresh = ({r["name"] for r in gittables.read_list(p)} for p in (first, second))
+        self.assertEqual((len(old), fresh), (3, set()))
+
 
 if __name__ == "__main__":
     unittest.main()

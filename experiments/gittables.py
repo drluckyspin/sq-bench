@@ -4,7 +4,7 @@ Run it with .venv-headerlab/bin/python, which `make headerlab` creates:
 
     experiments/gittables.py fetch [LIST]             # download the files, and check their checksums
     experiments/gittables.py draw SEED LIST [OLD...]  # pick files for a new test
-    experiments/gittables.py draw-larger SEED LIST    # the same, from topics that no list has used so far
+    experiments/gittables.py draw-larger SEED LIST [OLD...]  # the same, from the larger topics
 
 LIST is a CSV file. The published one is samples/gittables-2026-12.csv, and SEED can be any text. draw leaves
 out the published files and those in the OLD lists. With the published list's own seed, and no OLD lists, it
@@ -12,7 +12,8 @@ picks that list again.
 
 GitTables 1M has CSV files from GitHub repositories with an open license, sorted by topic. It's CC0:
 https://zenodo.org/records/6515973. The sample is from the topics with archives of up to 60 MB, because
-the other 25 topics are 90% of the 7 GB. draw-larger uses the 13 of those that have up to 250 MB.
+the other 25 topics are 90% of the 7 GB. draw-larger uses the 13 of those that have up to 250 MB, and
+leaves out the files in the OLD lists.
 """
 import csv
 import hashlib
@@ -183,8 +184,8 @@ def main():
     command, *args = sys.argv[1:] or [""]
     if command == "draw" and len(args) >= 2:
         draw(args[0], *map(Path, args[1:]))
-    elif command == "draw-larger" and len(args) == 2:
-        draw(args[0], Path(args[1]), smallest=MAX_ZIP, largest=LARGER_ZIP, most=2500)
+    elif command == "draw-larger" and len(args) >= 2:
+        draw(args[0], *map(Path, args[1:]), smallest=MAX_ZIP, largest=LARGER_ZIP, most=2500)
     elif command == "fetch" and len(args) < 2:
         sample = Path(args[0]) if args else SAMPLE
         write(DATA / (dataset(sample) + ".jsonl.gz"), files(sample))

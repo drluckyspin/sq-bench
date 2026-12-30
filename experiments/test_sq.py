@@ -109,7 +109,7 @@ def report(name, labels):
     out["over_numbers"] = dict(headers=len(over), missed=[
         i for i in over if not files[i]["header", 256]["answers"]["model"]])
     # All of these were read, so they also show the mistakes that sq and the model share.
-    first = [i for i in list(files)[:RANDOM] if i in labels]
+    first = [i for i in list(load(name))[:RANDOM] if i in files]
     native = {a: {i for i in first if files[i]["header", 256]["answers"][a] != header[i]} for a in NAMES}
     stripped = {a: sum(files[i]["data", 256]["answers"][a] for i in first) for a in NAMES}
     out["random"] = dict(files=len(first), errors={a: len(native[a]) + stripped[a] for a in NAMES},

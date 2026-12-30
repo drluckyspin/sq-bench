@@ -102,7 +102,12 @@ lab experiments/test_sq.py run experiments/samples/sq-model.csv
 lab experiments/test_sq.py report experiments/samples/sq-model.csv  # writes sq-model-results.json
 ```
 
-This list has been used now. To test a change to the model, draw new files.
+This list has been used now. To test a change to the model, draw new files, and pass this list so that
+none of its files are drawn again:
+
+```bash
+lab experiments/gittables.py draw-larger my-seed new.csv experiments/samples/sq-model.csv
+```
 
 ## What to keep in mind
 
