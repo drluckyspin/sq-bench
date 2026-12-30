@@ -2,7 +2,7 @@
 
 # -----------------------------------------------------------------------------------------------------------
 # Script Name: checkenv.bash
-# Version: 1.11.0
+# Version: 1.11.1
 #
 # This script checks for the existence of .env files and ensures that all required environment variables are set.
 #
@@ -10,7 +10,8 @@
 #
 #  1. If the .env file doesn't exist, it creates one from .env.example
 #  2. Checks that all required variables from .env.example are present
-#  3. Checks that all variables have values. Templates use KEY="" for an intentional empty value.
+#  3. Checks that all variables have values. Templates use KEY="" for an intentional empty value. A comment after
+#     KEY= is not a value: "KEY= # note" is empty, as it is in the shell, and "KEY=#fff" is not.
 #
 #  The script also supports a --merge option that allows you to merge
 #  existing .env files with .env.example files.
@@ -20,7 +21,8 @@
 #  - A .env file with a NAME=value line for every variable in .env.example, none of them empty, is left as it is
 #  - Otherwise the .env file is backed up to .env.bak.<timestamp> and replaced with a merged version, in which:
 #    - Existing values in your .env file are preserved, including quoted values that span several lines
-#    - Missing and empty variables are filled with values from .env.example
+#    - Missing and empty variables are filled with values from .env.example. A comment after an empty value in .env
+#      is not kept, as comments come from .env.example.
 #    - Variables that are only in your .env are kept, after the lines from .env.example
 #    - Lines in your .env that are not NAME=value, such as "NAME = value", are kept at the end
 #    - Comments and formatting come from .env.example
@@ -34,7 +36,7 @@
 #  overrides) are NOT a reason to skip or weaken this check. Write them as KEY="" in .env.example. The literal
 #  "" counts as an explicit value, so both the template check and the .env check pass. Dotenv parsers (Node
 #  parseEnv, python-dotenv, docker compose) still read it as an empty string. A bare KEY= in .env.example is
-#  rejected on purpose. Fix the template; do not work around the check.
+#  rejected on purpose, with or without a comment after it. Fix the template; do not work around the check.
 #
 # -----------------------------------------------------------------------------------------------------------
 # Usage:
@@ -293,7 +295,7 @@ check_example_empty_values() {
   read_example_file "$example_file" || return 1
 
   for ((i = 0; i < ${#EXAMPLE_TYPE[@]}; i++)); do
-    if [ "${EXAMPLE_TYPE[$i]}" = var ] && [[ "${EXAMPLE_TEXT[$i]#*=}" =~ ^[[:space:]]*$ ]]; then
+    if [ "${EXAMPLE_TYPE[$i]}" = var ] && is_empty_value "${EXAMPLE_TEXT[$i]#*=}"; then
       empty_vars="$empty_vars ${EXAMPLE_NAME[$i]}"
     fi
   done
@@ -336,6 +338,12 @@ find_closing_quote() {
   AFTER_QUOTE="${text:${#BASH_REMATCH[0]}}"
 }
 
+# Succeed when the text after NAME= sets nothing: only spaces, or spaces and then a comment. As in the shell, a # with
+# no space before it is part of the value.
+is_empty_value() {
+  [[ "$1" =~ ^([[:space:]]+(#.*)?)?$ ]]
+}
+
 # Returns 1, after logging the line number but never the value, when a quoted value is not closed
 parse_env_file() {
   local file="$1"
@@ -351,6 +359,7 @@ parse_env_file() {
   local type
   local name
   local value
+  local after_equals
   local quote
   local closed
   local index=0
@@ -378,8 +387,8 @@ parse_env_file() {
     elif [[ "$line" =~ $assignment ]]; then
       name="${BASH_REMATCH[3]}"
       [ -z "${BASH_REMATCH[1]}${BASH_REMATCH[4]}" ] && type=var
-      value="${BASH_REMATCH[5]}"
-      value="${value#"${value%%[![:space:]]*}"}"
+      after_equals="${BASH_REMATCH[5]}"
+      value="${after_equals#"${after_equals%%[![:space:]]*}"}"
       quote="${value:0:1}"
 
       if [[ "$quote" == [\"\'] ]]; then
@@ -399,10 +408,11 @@ parse_env_file() {
             return 1
           fi
         fi
-      else
+      elif ! is_empty_value "$after_equals"; then
         # A trailing backslash continues the value, unless the next line is a comment, a blank line or sets a variable,
         # in any form. A word with nothing after its = is the end of a base64 key, unless its name is in own_line_names.
-        # A line with more after it is read as a variable, because dropping a real one is worse than keeping one too many.
+        # A line with more after it is read as a variable, because dropping a real one is worse than keeping one too
+        # many. A backslash at the end of a comment continues nothing, so an empty or comment-only value skips this.
         while [[ "${lines[$index]}" == *\\ ]] && [ "$((index + 1))" -lt "${#lines[@]}" ]; do
           line="${lines[$((index + 1))]}"
           [[ "$line" =~ $blank ]] && break
@@ -504,7 +514,7 @@ example_has_line() {
 
 # Succeed when an entry of the env file sets its variable to nothing
 is_blank_value() {
-  [[ "${ENV_TEXT[$1]#*=}" =~ ^[[:space:]]*$ ]]
+  is_empty_value "${ENV_TEXT[$1]#*=}"
 }
 
 # Succeed when this entry of the env file leaves its variable empty: it sets nothing, and no later entry sets more
@@ -730,6 +740,7 @@ merge_env_files() {
   local output_file="${env_file}.new"
   local var
   local out_line
+  local lost_comment
   local write_failed=false
   local i
 
@@ -782,7 +793,9 @@ merge_env_files() {
       if ! find_env_assignment "$var"; then
         log_dim "  ${RED}+${RESET} $var ${DIM}(missing from $env_file, using the value from $example_file)"
       elif is_blank_value "$ENV_INDEX"; then
-        log_dim "  ${YELLOW}~${RESET} $var ${DIM}(empty in $env_file, using the value from $example_file)"
+        lost_comment=""
+        [[ "${ENV_TEXT[$ENV_INDEX]#*=}" == *"#"* ]] && lost_comment=", not keeping the comment on line ${ENV_LINE[$ENV_INDEX]}"
+        log_dim "  ${YELLOW}~${RESET} $var ${DIM}(empty in $env_file, using the value from $example_file$lost_comment)"
       elif find_env_var "$var" && ! is_blank_value "$ENV_INDEX"; then
         log_dim "  ${GREEN}✓${RESET} $var ${DIM}(using the value from $env_file)"
         out_line="${ENV_TEXT[$ENV_INDEX]}"
