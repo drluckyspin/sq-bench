@@ -38,8 +38,9 @@ make lint       # ruff
 make test       # unit tests: no network, no sq
 make selftest   # the real tools on tiny files with known answers
 make ci         # deps, lint, test and selftest. Run this before you say you're done.
+make headerlab-test   # the Go tests of experiments/. Needs Go.
 make quick      # about 500 files per dataset: 4 GB, and minutes once downloaded
-make compare NEW=runs/v0.60.0-quick   # do the answers still match the published ones?
+make compare NEW=runs/v0.60.1-quick   # do the answers still match the published ones?
 ```
 
 - After changing anything in `bench/` that could affect an answer, run `make quick` and `make compare`. It should print
@@ -50,21 +51,22 @@ make compare NEW=runs/v0.60.0-quick   # do the answers still match the published
 
 ## Code map
 
-| File                     | What it does                                                             |
-| ------------------------ | ------------------------------------------------------------------------ |
-| `bench/__main__.py`      | Command line, step order, locks, `run.log`, `snapshot`                   |
-| `bench/config.py`        | Reads settings, and holds the method's constants and the paper's numbers |
-| `bench/fetch_sq.py`      | Finds `SQ_BIN`, or downloads a release and checks its checksum           |
-| `bench/fetch_wiki.py`    | Downloads WikiDBs-10k from Zenodo and writes `data/wiki/manifest.csv`    |
-| `bench/fetch_datagov.py` | Downloads the pinned Data.gov sample, or draws a new one                 |
-| `bench/make_pairs.py`    | Writes the copy with 3 records removed, and `pairs.csv`                  |
-| `bench/detectors.py`     | One function per tool. Each returns `(has_header, error)`.               |
-| `bench/run_detect.py`    | Runs the tools in parallel, resumes, and refuses to mix versions         |
-| `bench/score.py`         | Writes `REPORT.md` and `summary.json`                                    |
-| `bench/compare.py`       | Compares two runs file by file                                           |
-| `bench/selftest.py`      | Checks the real tools on tiny files                                      |
-| `Makefile`               | Benchmark targets                                                        |
-| `Common.make`            | Help, checks, dependencies and development targets                       |
+| File                     | What it does                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| `bench/__main__.py`      | Command line, step order, locks, `run.log`, `snapshot`                                  |
+| `bench/config.py`        | Reads settings, and holds the method's constants and the paper's numbers                |
+| `bench/fetch_sq.py`      | Finds `SQ_BIN`, or downloads a release and checks its checksum                          |
+| `bench/fetch_wiki.py`    | Downloads WikiDBs-10k from Zenodo and writes `data/wiki/manifest.csv`                   |
+| `bench/fetch_datagov.py` | Downloads the pinned Data.gov sample, or draws a new one                                |
+| `bench/make_pairs.py`    | Writes the copy with 3 records removed, and `pairs.csv`                                 |
+| `bench/detectors.py`     | One function per tool. Each returns `(has_header, error)`.                              |
+| `bench/run_detect.py`    | Runs the tools in parallel, resumes, and refuses to mix versions                        |
+| `bench/score.py`         | Writes `REPORT.md` and `summary.json`                                                   |
+| `bench/compare.py`       | Compares two runs file by file                                                          |
+| `bench/selftest.py`      | Checks the real tools on tiny files                                                     |
+| `experiments/`           | Tries changes to the header rule in `sq`, and small models. Read its `README.md` first. |
+| `Makefile`               | Benchmark targets                                                                       |
+| `Common.make`            | Help, checks, dependencies and development targets                                      |
 
 ## Conventions
 
@@ -91,8 +93,9 @@ each header. `checkenv.bash` needs `backup.bash` beside it.
 
 ### Python
 
-- Use only the standard library, `duckdb` and `requests`. Pin a new dependency exactly in `pyproject.toml`, then run
-  `make lock`.
+- In `bench/`, use only the standard library, `duckdb` and `requests`. Packages for `experiments/` go in the
+  `experiments` group, which `make headerlab` installs in `.venv-headerlab`. Pin a new dependency exactly in
+  `pyproject.toml`, then run `make lock`.
 - Lines are at most 110 characters. `ruff` checks this.
 - Exit with `sys.exit("ERROR: ...")` and say what to do next.
 - Unit tests go in `tests/test_bench.py` and use no network. Add one with every bug fix.
@@ -111,4 +114,4 @@ each header. `checkenv.bash` needs `backup.bash` beside it.
 
 - Work on a branch and open a pull request against `main`.
 - Commit only when asked. Stage files by name, and never commit `.env`, `data/`, `runs/` or `bin/`.
-- CI runs `make deps`, `make check` and `make ci` on Linux and macOS.
+- CI runs `make deps`, `make check`, `make ci` and `make headerlab-test` on Linux and macOS.

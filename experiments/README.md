@@ -4,7 +4,8 @@ Yes. A 44 KB model makes 61% fewer mistakes than `sq` v0.60.1 on files that noth
 small changes to the rule make 12% fewer. Neither needs a network call or an LLM, and nothing in `sq` itself
 has been changed.
 
-![Share of wrong answers, for sq v0.60.1, better rules, the shape model and the trees model. GitTables: 8.1%, 7.1%, 4.5%, 3.2%. Data.gov: 0.89%, 0.67%, 0.56%, 0.49%. Wiki: 1.29%, 1.29%, 0.17%, 0.10%.](../docs/images/header-experiments.png)
+<!-- markdownlint-disable-next-line MD033 -->
+<img src="../docs/images/header-experiments.png" height="400" alt="Share of wrong answers, for sq v0.60.1, better rules, the shape model and the trees model. GitTables: 8.1%, 7.1%, 4.5%, 3.2%. Data.gov: 0.89%, 0.67%, 0.56%, 0.49%. Wiki: 1.29%, 1.29%, 0.17%, 0.10%.">
 
 GitTables is the fairest test: 4,253 CSV files from GitHub. Files that `sq` can't read, and files that start
 with a title, are left out. All the numbers are in [results/tables.md](results/tables.md).
