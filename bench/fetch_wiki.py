@@ -3,45 +3,26 @@
 Paper: "We use the 10k version of the dataset ... removed files with fewer than three rows,
 which resulted in a total of 42 472 CSV files."
 """
-import argparse
 import csv
 import hashlib
 import random
 import sys
 import zipfile
-from pathlib import Path
 
 import requests
 
-from .config import SEED, ds_dir
+from .config import SEED, data_rel, ds_dir, number
 from .progress import Progress, log
 
-ZENODO_RECORD = "8227452"
-API = "https://zenodo.org/api/records/" + ZENODO_RECORD
-WANTED = "wikidbs_10k.zip"
+URL = "https://zenodo.org/records/8227452/files/wikidbs_10k.zip?download=1"
+SIZE = 590589131
+SHA256 = "454b77180b9dbb3dea1a3ac322475963fb825c995a1b103ef6dd780cb87e6751"
+TABLES = 42472   # the paper's number too
 
 
-def pick_file(meta):
-    files = meta.get("files") or []
-    if isinstance(files, dict):  # InvenioRDM shape: {"entries": {key: {...}}}
-        files = list((files.get("entries") or {}).values())
-    for f in files:
-        if f.get("key") == WANTED:
-            return f
-    zips = [f for f in files if str(f.get("key", "")).endswith(".zip")]
-    if not zips:
-        sys.exit("ERROR: no zip files in Zenodo record %s. Files: %s"
-                 % (ZENODO_RECORD, [f.get("key") for f in files]))
-    log("WARNING: %s not found; falling back to largest zip" % WANTED)
-    return max(zips, key=lambda f: f.get("size", 0))
-
-
-def md5sum(path):
-    h = hashlib.md5()
+def sha256sum(path):
     with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+        return hashlib.file_digest(fh, "sha256").hexdigest()
 
 
 def download(url, dest, expected_size):
@@ -63,25 +44,15 @@ def download(url, dest, expected_size):
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--limit", type=int, default=0, help="random sample of N tables (0 = all)")
-    args = ap.parse_args()
-
+    limit = number("WIKI_LIMIT")
     d = ds_dir("wiki")
-    meta = requests.get(API, timeout=60).json()
-    f = pick_file(meta)
-    url = (f.get("links") or {}).get("self") or (f.get("links") or {}).get("content") or \
-        "https://zenodo.org/records/%s/files/%s?download=1" % (ZENODO_RECORD, f["key"])
-    zpath = d / f["key"]
-    download(url, zpath, f.get("size", -1))
-
-    checksum = f.get("checksum", "")
-    if checksum.startswith("md5:"):
-        got = md5sum(zpath)
-        if got != checksum[4:]:
-            zpath.unlink()
-            sys.exit("ERROR: md5 mismatch (got %s, expected %s). Deleted; re-run." % (got, checksum))
-        log("md5 OK")
+    zpath = d / "wikidbs_10k.zip"
+    download(URL, zpath, SIZE)
+    got = sha256sum(zpath)
+    if got != SHA256:
+        zpath.unlink()
+        sys.exit("ERROR: wrong sha256 (got %s, expected %s). Deleted it; run again." % (got, SHA256))
+    log("Checksum OK")
 
     raw = d / "raw"
     marker = raw / ".extracted"
@@ -96,16 +67,18 @@ def main():
     csvs = sorted(p for p in raw.rglob("*.csv")
                   if p.parent.name == "tables" and "__MACOSX" not in str(p))
     log("Found %d CSV files" % len(csvs))
-    if args.limit and args.limit < len(csvs):
-        csvs = sorted(random.Random(SEED).sample(csvs, args.limit))
-        log("Sampled %d (--limit)" % len(csvs))
+    if len(csvs) != TABLES:
+        sys.exit("ERROR: expected %d tables. Delete %s and run again." % (TABLES, raw))
+    if limit and limit < len(csvs):
+        csvs = sorted(random.Random(SEED).sample(csvs, limit))
+        log("Sampled %d (WIKI_LIMIT)" % len(csvs))
 
     with open(d / "manifest.csv", "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["id", "path"])
         for p in csvs:
             rel = str(p.relative_to(raw))
-            w.writerow([rel.replace("/", "__"), str(p)])
+            w.writerow([rel.replace("/", "__"), data_rel(p)])
     log("Wrote %s" % (d / "manifest.csv"))
 
 

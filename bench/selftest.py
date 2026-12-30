@@ -5,16 +5,18 @@
 3. End-to-end smoke run of make_pairs -> run_detect -> score on a synthetic dataset,
    in a throwaway directory (does not touch data/ or results/).
 
-Usage: python -m bench.selftest --sq /path/to/sq
+Run it with `make selftest`.
 """
-import argparse
+import csv
 import os
+import random
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 from . import detectors
+from .config import repo_path, setting
 from .make_pairs import split_records
 
 FIXTURES = {
@@ -33,9 +35,9 @@ def check(cond, msg):
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--sq", required=True)
-    args = ap.parse_args()
+    if not setting("SQ_BIN"):
+        sys.exit("ERROR: SQ_BIN isn't set. Use `make selftest`, which finds sq first.")
+    sq_bin = repo_path(setting("SQ_BIN"))
 
     print("1. unit checks")
     check([detectors.excel_col(i) for i in (0, 25, 26, 27, 701, 702)] ==
@@ -50,7 +52,7 @@ def main():
         for name, (body, _) in FIXTURES.items():
             (td / name).write_text(body)
         for name, (_, truth) in FIXTURES.items():
-            pred, err = detectors.detect_sq(str(td / name), args.sq)
+            pred, err = detectors.detect_sq(str(td / name), sq_bin)
             check(err is None and pred == truth, "sq on %s -> %s (err=%s)" % (name, pred, err))
             pred, err = detectors.detect_duckdb(str(td / name))
             check(err is None and pred is not None, "duckdb runs on %s -> %s" % (name, pred))
@@ -61,12 +63,10 @@ def main():
         data, res = td / "data", td / "results"
         raw = data / "wiki" / "raw"
         raw.mkdir(parents=True)
-        import csv as _csv
-        import random
         rng = random.Random(1)
         words = ["Paris", "Lagos", "Lima", "Oslo", "Quito", "Hanoi", "Accra", "Riga"]
         with open(data / "wiki" / "manifest.csv", "w", newline="") as fh:
-            w = _csv.writer(fh)
+            w = csv.writer(fh)
             w.writerow(["id", "path"])
             for i in range(30):
                 p = raw / ("t%02d.csv" % i)
@@ -75,13 +75,11 @@ def main():
                     rows.append("%s,%s" % (rng.choice(words),
                                            rng.choice(words) if i % 2 else rng.randint(1, 9999)))
                 p.write_text("\n".join(rows) + "\n")
-                w.writerow([p.stem, str(p)])
-        env = dict(os.environ, BENCH_DATA=str(data), BENCH_RESULTS=str(res))
-        for cmd in (["bench.make_pairs", "wiki"],
-                    ["bench.run_detect", "--sq", args.sq, "--jobs", "2", "wiki"],
-                    ["bench.score"]):
-            p = subprocess.run([sys.executable, "-m"] + cmd, env=env, capture_output=True, text=True)
-            check(p.returncode == 0, "python -m %s" % cmd[0] + ("" if p.returncode == 0 else
+                w.writerow([p.stem, p.relative_to(data).as_posix()])
+        env = dict(os.environ, BENCH_DATA=str(data), BENCH_RESULTS=str(res), DATASETS="wiki", JOBS="2")
+        for module in ("bench.make_pairs", "bench.run_detect", "bench.score"):
+            p = subprocess.run([sys.executable, "-m", module], env=env, capture_output=True, text=True)
+            check(p.returncode == 0, "python -m %s" % module + ("" if p.returncode == 0 else
                                                                   "\n" + p.stdout + p.stderr))
         check((res / "REPORT.md").exists(), "REPORT.md produced")
 

@@ -1,66 +1,99 @@
 # sq CSV header-detection benchmark
 
-Re-runs the header-detection experiment from van Renen et al., *Improving Data Preparation for CSV
-Files with LLMs* (VLDB 2026 workshop QDB'26, Table 1), with **sq** added next to DuckDB and
-Python's `csv.Sniffer`.
+Measures how well [`sq`](https://sq.io), DuckDB and Python's `csv.Sniffer` can tell whether the
+first row of a CSV file is a header. It repeats the experiment from van Renen et al., *Improving
+Data Preparation for CSV Files with LLMs* (VLDB 2026 workshop QDB'26, Table 1), and adds `sq`.
+
+![Results for sq v0.60.0. Wiki accuracy: sq 98.71%, Python Sniffer 92.03%, DuckDB 79.55%. Data.gov accuracy: sq 97.45%, Python Sniffer 94.78%, DuckDB 93.20%.](docs/images/header-detection.png)
+
+The full numbers are in [`results-v0.60.0/`](results-v0.60.0/NOTES.md).
 
 ## Run it
 
+You need macOS or Linux, `make` and [uv](https://docs.astral.sh/uv/) (`brew install uv`).
+
 ```bash
 git clone https://github.com/drluckyspin/sq-bench && cd sq-bench
-./run.sh --quick     # ~500 files per dataset, about 15-30 min. Check it works.
-./run.sh             # full run. Hours, mostly Data.gov downloads. Resumable: just re-run.
+make deps      # install Python and the packages in .venv, and sq in bin/
+make check     # is everything installed? This changes nothing.
+make quick     # about 500 files per dataset. Do this before a full run.
+make compare NEW=runs/v0.60.0-quick   # did you get the published answers?
+make run       # everything. Takes a few hours and about 30 GB of disk.
 ```
 
-Then open **`results/REPORT.md`**.
+The report is `runs/<sq version>/REPORT.md`. If a run stops, run the same command again to resume.
+To follow one from another terminal, use `tail -f runs/*/run.log`.
 
-Needs: macOS or Linux, Python 3.9+, `curl`, internet, ~5 GB free disk (set `BENCH_DATA=/elsewhere`
-to put data on another disk).
+`make help` lists every target.
 
-## Which sq gets tested
+## Settings
 
-`SQ_BIN=/path/to/sq ./run.sh` tests that binary (for example your own dev build). Otherwise it uses
-`sq` on your PATH, and if there isn't one, downloads release v0.60.0 into `./bin`. The version used
-is printed at the top of the report.
+[`config/bench.env`](config/bench.env) lists every setting with its default. To change one, set it
+on the command line, or in `.env`. `make check-env` creates `.env` from [`.env.example`](.env.example),
+or adds the settings that yours is missing and keeps the old file as `.env.bak.<time>`:
 
-sq always runs with an empty, private config, so your personal `ingest.header` setting can't
-skew the results.
+```bash
+make run DATASETS=wiki JOBS=4             # one command
+make quick SQ_BIN=../sq/dist/sq           # test your own build of sq
+make quick SQ_VERSION=0.59.0              # test another release
+```
+
+The command line wins over `config/quick.env` (used by `make quick`), then `.env`, then
+`config/bench.env`. A misspelled name in an env file is an error. `make config` shows each value and
+where it came from.
+
+`make score`, `make snapshot` and `make compare` use the full run. For a quick one, add
+`BENCH_PROFILE=quick`.
+
+Only one run at a time can use a data or results directory. To run two at once, give the second its own:
+`make quick BENCH_DATA=data-2 BENCH_RESULTS=runs/second`.
 
 ## What it measures
 
 Every CSV is tested twice:
 
-- as-is, where the correct answer is "has a header";
-- with its first 3 records deleted, where the correct answer is "no header".
+- as it is, where the right answer is "has a header"
+- with its first 3 records removed, where the right answer is "no header"
 
-This is the paper's method. Each tool's guess is scored as TP / FP / TN / FN.
+This is the paper's method. Each tool's answer is scored as TP, FP, TN or FN. A tool that fails on a
+file is counted as an error, and the file isn't dropped.
 
-## The two datasets
+The paper's own detector can't be run, because its code isn't released. The report shows its
+published numbers.
 
-| Dataset | Reproducible? | Notes |
-|---|---|---|
-| Wiki (WikiDBs-10k, 42,472 tables) | Yes, exactly | Public on Zenodo. Downloaded automatically. |
-| Data.gov | Approximately | The paper's 10k sample isn't published. A fresh, seeded random sample is drawn. Downloads are capped at 5 MB each. |
+## What's repeatable
 
-The paper's own LLM/embedding method can't be run here because its code isn't released. Its
-published numbers are shown in the report for reference.
+| Input | How it's fixed |
+|---|---|
+| `sq` | A release version, checked against the release's checksums. It runs with an empty config, so your own settings can't affect it. |
+| DuckDB and other packages | Exact versions and hashes, in `uv.lock`. |
+| Python | An exact version, in `.python-version`, which uv installs. `csv.Sniffer` is part of Python, so its answers can depend on the version. |
+| Wiki (WikiDBs-10k, 42,472 tables) | One file on Zenodo, checked by SHA-256. This is the same data as the paper's. |
+| Data.gov | [`samples/datagov-2026-12.csv`](samples/datagov-2026-12.csv) lists our random sample of 10,000 files, 8,506 of them usable, with a SHA-256 for each. The paper didn't publish its sample. |
 
-## Useful flags
+Data.gov files change and disappear: within a day of being pinned, 44 of the 515 in `make quick` had
+changed and 15 couldn't be downloaded. The run reports how many no longer match, and `make compare`
+leaves out the ones that changed. `DATAGOV_SAMPLE=fresh` draws a new sample instead.
 
-`--skip-datagov` (Wiki only, fastest full run), `--jobs N`, `--datagov-n N`.
+Each run records its versions and settings in `versions.json`; after a resume, those are the settings of
+the last part. Resuming with a different `sq`, DuckDB, Python, `SQ_TIMEOUT` or `DATAGOV_SAMPLE` is
+refused, because it would mix their answers. So is a lower `WIKI_LIMIT` or `DATAGOV_N`, which would drop
+files from the report. Timings depend on the machine and
+aren't repeatable.
 
-Each step logs its start, duration and progress with timestamps, along with error counts. Timeouts
-are logged as they happen. The output is also appended to `run.log` in the results directory:
+## Published results
 
-```bash
-tail -f results/run.log
-```
+- [`results-v0.60.0/`](results-v0.60.0/NOTES.md): `sq` v0.60.0, the latest.
+- [`results-master-fd6fa77e/`](results-master-fd6fa77e/NOTES.md): `sq` master from just before v0.60.0,
+  with an analysis of the remaining mistakes.
+- [`results/`](results/NOTES.md): `sq` v0.59.0, and the original run of DuckDB and Python. `make compare`
+  uses its DuckDB and Python answers, since the later runs tested only `sq`.
 
-## Results so far
+To publish a new run, use `make snapshot`, which copies it to `results-<sq version>/`.
 
-- [`results-v0.60.0/`](results-v0.60.0/NOTES.md): sq v0.60.0, the latest results.
-- [`results/`](results/NOTES.md): sq v0.59.0.
-- [`results-master-fd6fa77e/`](results-master-fd6fa77e/NOTES.md): sq master with the new all-text
-  header rule, on the same files.
+## Working on it
 
-To score another sq build without overwriting these, set `BENCH_RESULTS` to a new directory.
+`make ci` runs the linter, the unit tests, and a self-test of the real tools on tiny files. To change a
+dependency, edit `pyproject.toml` and run `make lock`.
+
+[`docs/landing-in-sq.md`](docs/landing-in-sq.md) proposes how to move this into the `sq` repo.

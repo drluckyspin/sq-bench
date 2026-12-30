@@ -1,4 +1,4 @@
-"""Score detections and write results/REPORT.md + results/summary.json.
+"""Score detections and write REPORT.md and summary.json to BENCH_RESULTS.
 
 Metric definitions match the paper's Table 1:
   TP = has header, predicted header      FN = has header, predicted no header
@@ -10,17 +10,17 @@ the 'Err' column shows how many there were. 'Acc (strict)' counts errors as wron
 import csv
 import json
 import statistics
+import sys
 from datetime import datetime
 
-from .config import PAPER_TABLE1, RESULTS, ds_dir
-from .detectors import METHODS
+from .config import ALL_DATASETS, ALL_METHODS, DATA, PAPER_TABLE1, RESULTS
 
 LABEL = {"sq": "sq", "duckdb": "DuckDB", "python": "Python Sniffer", "ours": "Paper's method"}
 DS_LABEL = {"wiki": "Wiki (WikiDBs-10k)", "datagov": "Data.gov"}
 
 
 def load(dataset):
-    pairs_path = ds_dir(dataset) / "pairs.csv"
+    pairs_path = RESULTS / dataset / "pairs.csv"
     det_path = RESULTS / dataset / "detections.jsonl"
     if not pairs_path.exists() or not det_path.exists():
         return None, None
@@ -87,7 +87,7 @@ def table(rows_by_method, with_err=True):
 
 def preview(path, n=4, width=140):
     try:
-        with open(path, encoding="utf-8-sig", errors="replace") as fh:
+        with open(DATA / path, encoding="utf-8-sig", errors="replace") as fh:
             lines = [fh.readline().rstrip("\r\n") for _ in range(n)]
     except OSError:
         return ["(unreadable)"]
@@ -113,27 +113,29 @@ def main():
     except OSError:
         vers = {}
     md.append("# CSV header detection: sq vs DuckDB vs Python (replicating QDB'26 Table 1)\n")
-    md.append("Generated %s. Versions: `%s`\n" % (datetime.now().strftime("%Y-%m-%d %H:%M"),
-                                                 json.dumps(vers)))
+    md.append("Generated %s.\n" % datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %z"))
+    md.append("\n".join("- %s: `%s`" % (k, v if isinstance(v, str) else json.dumps(v))
+                        for k, v in vers.items()) + "\n")
     md.append("Method: each CSV is evaluated twice: as-is (truth: has header) and with its first "
               "3 records removed (truth: no header), as in van Renen et al., *Improving Data "
               "Preparation for CSV Files with LLMs* (QDB'26), Section 2.4.\n")
 
-    for ds in ("wiki", "datagov"):
+    for ds in ALL_DATASETS:   # whatever this run has, even if DATASETS is narrower now
         pairs, dets = load(ds)
         if not pairs:
             continue
         n_files = len(pairs) // 2
-        ours = [(m, confusion(pairs, dets, m)) for m in METHODS]
+        methods = [m for m in ALL_METHODS if any(k[2] == m for k in dets)]
+        ours = [(m, confusion(pairs, dets, m)) for m in methods]
         summary[ds] = {m: c for m, c in ours}
-        md.append("\n## %s: %d files (%d labelled copies)\n" % (DS_LABEL[ds], n_files, len(pairs)))
+        md.append("\n## %s: %d files (%d labeled copies)\n" % (DS_LABEL[ds], n_files, len(pairs)))
         md.append("### This run\n")
         md.append(table(ours))
         md.append("\n### Paper's Table 1 (for reference)\n")
         paper = [(m, dict(c, Err=0, median_ms=None)) for m, c in PAPER_TABLE1[ds].items()]
         md.append(table(paper, with_err=False))
 
-        strs = [(m, confusion(pairs, dets, m, lambda p: p["all_string"] == "1")) for m in METHODS]
+        strs = [(m, confusion(pairs, dets, m, lambda p: p["all_string"] == "1")) for m in methods]
         n_str = sum(1 for p in pairs.values() if p["all_string"] == "1") // 2
         md.append("\n### Slice: all-string files (%d files, no numeric cell in first 20 data rows)\n"
                   % n_str)
@@ -142,7 +144,7 @@ def main():
         summary[ds + "_all_string"] = {m: c for m, c in strs}
 
         errs = {}
-        for (i, cp, m), d in dets.items():
+        for (_, _, m), d in dets.items():
             if m == "sq" and d["error"]:
                 k = d["error"].split(":")[0]
                 errs[k] = errs.get(k, 0) + 1
@@ -158,7 +160,8 @@ def main():
             for p in ex:
                 md.append("- `%s`\n  ```\n  %s\n  ```" % (p["path"], "\n  ".join(preview(p["path"]))))
 
-    RESULTS.mkdir(parents=True, exist_ok=True)
+    if not summary:
+        sys.exit("ERROR: no detections to score in %s. For a quick run, add BENCH_PROFILE=quick." % RESULTS)
     (RESULTS / "REPORT.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     (RESULTS / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print("\n".join(md[:1]))

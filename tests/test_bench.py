@@ -1,0 +1,330 @@
+"""Unit tests that need no network and no sq. `make selftest` covers the real tools."""
+import codecs
+import contextlib
+import gzip
+import hashlib
+import io
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from bench import __main__ as cli
+from bench import compare, config, fetch_datagov, fetch_sq, make_pairs, run_detect, score
+
+
+class TempDirTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+
+
+class Settings(TempDirTest):
+    def write(self, name, text):
+        path = self.dir / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text)
+        return path
+
+    def test_priority(self):
+        self.write("config/bench.env", "A=base\nB=base\nC=base\nD=base\n")
+        self.write("config/quick.env", "B=quick\nC=quick\n")
+        self.write(".env", "B=mine\nC=mine\nD=mine\n")
+        got = config.load_settings(self.dir, {"BENCH_PROFILE": "quick", "C": "cli", "OTHER": "x"})
+        self.assertEqual(got, {"A": ("base", "config/bench.env"), "B": ("quick", "config/quick.env"),
+                               "C": ("cli", "environment"), "D": ("mine", ".env")})
+
+    def test_values(self):
+        path = self.write("x.env", "# note\nA=wiki datagov\nB= 'a # b' \nC=4  # four\nD=\nE=# none\nF=a#b\n")
+        self.assertEqual(config.parse_env(path), {"A": "wiki datagov", "B": "a # b", "C": "4", "D": "",
+                                                  "E": "", "F": "a#b"})
+
+    def test_quoted_value_then_comment(self):
+        path = self.write("x.env", """A="a # b"  # it's "c"\nB='/my dir/sq' # mine\nC="" # none\n""")
+        self.assertEqual(config.parse_env(path), {"A": "a # b", "B": "/my dir/sq", "C": ""})
+
+    def test_mistakes_are_errors(self):
+        for text in ("JOBZ=4\n", "JOBS 4\n", "export JOBS=4\n"):
+            with self.subTest(text), self.assertRaises(SystemExit):
+                config.parse_env(self.write("x.env", text), allowed=["JOBS"])
+
+    def test_example_matches_the_defaults(self):
+        """`make check-env` copies .env.example to .env, so its values mustn't change what's measured."""
+        defaults = config.parse_env(config.ROOT / "config/bench.env")
+        example = config.parse_env(config.ROOT / ".env.example", allowed=defaults)
+        self.assertEqual(example, {k: defaults[k] for k in example})
+        self.assertNotIn("SQ_VERSION", example)   # a copy would go stale when the pin moves
+
+
+class ConfigTable(unittest.TestCase):
+    SETTINGS = {"JOBS": ("", ".env"), "SQ_TIMEOUT": ("90", "environment")}
+    DEFAULTS = {"JOBS": "", "SQ_TIMEOUT": "60"}
+
+    def test_changed_values_stand_out(self):
+        jobs, timeout = cli.config_table(self.SETTINGS, self.DEFAULTS, color=True).splitlines()[:2]
+        self.assertNotIn("\033[93m", jobs)
+        self.assertIn("\033[93m90", timeout)
+
+    def test_plain_when_not_a_terminal(self):
+        table = cli.config_table(self.SETTINGS, self.DEFAULTS, color=False)
+        self.assertNotIn("\033", table)
+        self.assertEqual(table.split(), ["JOBS", "(blank)", ".env", "SQ_TIMEOUT", "90", "environment"])
+
+
+class Lock(TempDirTest):
+    def lock(self):
+        return cli.lock(self.dir, "BENCH_DATA")
+
+    def test_second_run_is_refused_until_the_first_ends(self):
+        with self.lock():
+            with self.assertRaisesRegex(SystemExit, "another run is using .* set BENCH_DATA"), self.lock():
+                pass
+        with self.lock():
+            pass
+
+    def test_lock_outlives_a_killed_parent(self):
+        """A step that's still running keeps the lock."""
+        with self.lock() as fd:
+            step = subprocess.Popen(["sleep", "60"], pass_fds=(fd,))
+        try:
+            with self.assertRaises(SystemExit), self.lock():
+                pass
+        finally:
+            step.kill()
+            step.wait()
+        with self.lock():
+            pass
+
+
+class Unfinished(TempDirTest):
+    def test_nothing_to_score_leaves_the_report_alone(self):
+        (self.dir / "REPORT.md").write_text("published")
+        with mock.patch.object(score, "RESULTS", self.dir), \
+                self.assertRaisesRegex(SystemExit, "no detections to score"):
+            score.main()
+        self.assertEqual((self.dir / "REPORT.md").read_text(), "published")
+
+    def test_report_without_detections_is_not_a_finished_run(self):
+        (self.dir / "REPORT.md").touch()
+        with mock.patch.object(cli, "run_dir", lambda _: self.dir), \
+                self.assertRaisesRegex(SystemExit, "no finished run"):
+            cli.snapshot("v1")
+
+
+class FetchSq(TempDirTest):
+    def test_asset_name(self):
+        self.assertEqual(fetch_sq.asset_name("0.60.0", "Darwin", "arm64"), "sq-0.60.0-macos-arm64.tar.gz")
+        self.assertEqual(fetch_sq.asset_name("0.60.0", "Linux", "x86_64"), "sq-0.60.0-linux-amd64.tar.gz")
+
+    def test_wrong_checksum_is_refused(self):
+        files = {"checksums.txt": b"%s  sq-1.0.0-linux-amd64.tar.gz\n" % (b"0" * 64),
+                 "sq-1.0.0-linux-amd64.tar.gz": b"tampered"}
+        with mock.patch.object(fetch_sq, "ROOT", self.dir), \
+                mock.patch.object(fetch_sq, "get", lambda url: files[url.rsplit("/", 1)[1]]), \
+                mock.patch("platform.system", lambda: "Linux"), \
+                mock.patch("platform.machine", lambda: "x86_64"), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                self.assertRaisesRegex(SystemExit, "but the release says"):
+            fetch_sq.download("1.0.0")
+        self.assertFalse((self.dir / "bin").exists())
+
+
+class Resume(TempDirTest):
+    NOW = dict(sq="v2", sq_sha256="b", duckdb="1", python="3",
+               settings=dict(SQ_TIMEOUT="60", DATAGOV_SAMPLE="s.csv", METHODS="sq"))
+
+    def check(self, before):
+        (self.dir / "wiki").mkdir()
+        (self.dir / "wiki" / "detections.jsonl").touch()
+        if before:
+            (self.dir / "versions.json").write_text(json.dumps(before))
+        run_detect.check_same_tools(self.dir, self.NOW)
+
+    def test_same_tools(self):
+        self.check(self.NOW)
+
+    def test_other_sq(self):
+        with self.assertRaisesRegex(SystemExit, "sq was v1, now v2"):
+            self.check(dict(self.NOW, sq="v1"))
+
+    def test_rebuilt_sq_with_the_same_version(self):
+        with self.assertRaisesRegex(SystemExit, "sq_sha256 was a, now b"):
+            self.check(dict(self.NOW, sq_sha256="a"))
+
+    def test_other_timeout(self):
+        with self.assertRaisesRegex(SystemExit, "SQ_TIMEOUT was 30, now 60"):
+            self.check(dict(self.NOW, settings=dict(self.NOW["settings"], SQ_TIMEOUT="30")))
+
+    def test_more_tools_are_fine(self):
+        self.check(dict(self.NOW, settings=dict(self.NOW["settings"], METHODS="duckdb")))
+
+    def test_fewer_files(self):
+        """0 means all of them, so it's the highest."""
+        for before, now, ok in (("0", "500", False), ("600", "500", False), ("500", "0", True),
+                                ("500", "500", True)):
+            with self.subTest(before=before, now=now), tempfile.TemporaryDirectory() as tmp:
+                (Path(tmp) / "wiki").mkdir()
+                (Path(tmp) / "wiki" / "detections.jsonl").touch()
+                runs = [dict(self.NOW, settings=dict(self.NOW["settings"], WIKI_LIMIT=v))
+                        for v in (before, now)]
+                (Path(tmp) / "versions.json").write_text(json.dumps(runs[0]))
+                refused = self.assertRaisesRegex(SystemExit, "WIKI_LIMIT=" + before)
+                with contextlib.nullcontext() if ok else refused:
+                    run_detect.check_same_tools(Path(tmp), runs[1])
+
+    def test_unknown_tools(self):
+        with self.assertRaisesRegex(SystemExit, "not recorded"):
+            self.check(None)
+
+
+class Compare(TempDirTest):
+    def results(self, name, preds, statuses=None):
+        d = self.dir / name / "datagov"
+        d.mkdir(parents=True)
+        text = "".join(json.dumps(dict(id=i, copy="with_header", method="sq", pred=p,
+                                       error=None if p is not None else "exit1:x")) + "\n"
+                       for i, p in preds.items())
+        if name == "base":
+            (d / "detections.jsonl.gz").write_bytes(gzip.compress(text.encode()))
+        else:
+            (d / "detections.jsonl").write_text(text)
+        if statuses:
+            (d / "fetch_log.csv").write_text("id,url,status\n" + "".join("%s,u,%s\n" % kv
+                                                                         for kv in statuses.items()))
+        return self.dir / name
+
+    def compare(self, a, b):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = compare.main(a, b)
+        return rc, out.getvalue()
+
+    def test_subset_with_same_answers(self):
+        rc, out = self.compare(self.results("base", {"a": 1, "b": 0, "c": None}),
+                               self.results("new", {"a": 1, "c": None}))
+        self.assertEqual(rc, 0)
+        self.assertIn("2 copies in both, 0 answers differ", out)
+
+    def test_changed_answer(self):
+        rc, out = self.compare(self.results("base", {"a": 1}), self.results("new", {"a": None}))
+        self.assertEqual(rc, 1)
+        self.assertIn("a (with_header): 1 -> exit1", out)
+
+    def test_changed_file_is_left_out(self):
+        rc, out = self.compare(self.results("base", {"a": 1, "b": 1}),
+                               self.results("new", {"a": 1, "b": 0},
+                                            {"a": "ok", "b": "ok_changed", "not in base": "ok_changed"}))
+        self.assertEqual(rc, 0)
+        self.assertIn("Left out 1", out)
+
+    def test_last_fetch_counts(self):
+        new = self.results("new", {"a": 1})
+        (new / "datagov" / "fetch_log.csv").write_text("id,url,status\na,u,ok_changed\na,u,ok\n")
+        self.assertEqual(compare.drifted(new), set())
+
+    def test_torn_line_is_skipped(self):
+        new = self.results("new", {"a": 1})
+        with open(new / "datagov" / "detections.jsonl", "a") as fh:
+            fh.write('{"id": "b", "co')
+        self.assertEqual(self.compare(self.results("base", {"a": 1}), new)[0], 0)
+
+    def test_tool_missing_from_base_uses_the_original_run(self):
+        base, new = self.results("base", {"a": 1}), self.results("new", {"a": 1})
+        original = self.results("original", {"a": 0})
+        for run in (new, original):
+            path = run / "datagov" / "detections.jsonl"
+            path.write_text(path.read_text() + path.read_text().replace('"sq"', '"duckdb"'))
+        with mock.patch.object(compare, "ORIGINAL", original):
+            rc, out = self.compare(base, new)
+        self.assertEqual(rc, 1)
+        self.assertIn("so compared with original", out)
+        self.assertIn("DIFFERENT: 1 of 2", out)
+
+    def test_sq_is_never_compared_with_the_original_run(self):
+        base = self.dir / "base"
+        base.mkdir()
+        with mock.patch.object(compare, "ORIGINAL", self.results("original", {"a": 0})):
+            rc, out = self.compare(base, self.results("new", {"a": 1}))
+        self.assertEqual(rc, 1)
+        self.assertIn("so not compared", out)
+        self.assertIn("Nothing to compare", out)
+
+    def test_missing_base_is_an_error(self):
+        with self.assertRaisesRegex(SystemExit, "no such run"):
+            self.compare(self.dir / "typo", self.results("new", {"a": 1}))
+
+    def test_nothing_in_common(self):
+        rc, _ = self.compare(self.results("base", {"a": 1}), self.results("new", {"b": 1}))
+        self.assertEqual(rc, 1)
+
+
+class DatagovSample(TempDirTest):
+    def fetch(self, body, want):
+        r = mock.MagicMock(status_code=200)
+        r.__enter__.return_value = r
+        r.iter_content.return_value = [body]
+        with mock.patch.object(fetch_datagov.requests, "get", return_value=r):
+            return fetch_datagov.fetch_one("x", "http://x", self.dir, want)[2]
+
+    def test_change_since_pinned_is_flagged(self):
+        body = b"a,b\n1,2\n3,4\n5,6\n"
+        want = hashlib.sha256(body).hexdigest()
+        self.assertEqual(self.fetch(body, want), "ok")
+        self.assertEqual(self.fetch(body + b"7,8\n", want), "ok_changed")
+        self.assertEqual(self.fetch(body, ""), "ok")
+
+    def test_truncated_file_ignores_chunk_boundaries(self):
+        body = b"a,b\n" + b"1,2\n" * 20
+        with mock.patch.object(fetch_datagov, "DATAGOV_MAX_BYTES", 41):
+            pin = hashlib.sha256(body[:52]).hexdigest()   # cut one chunk past the cap
+            self.assertEqual(self.fetch(body, pin), "ok_truncated")
+            self.assertEqual((self.dir / "x.csv").read_bytes(), body[:52])
+            self.assertEqual(self.fetch(codecs.BOM_UTF8 + body, pin), "ok_truncated")
+            self.assertEqual(self.fetch(body, "0" * 64), "ok_truncated_changed")
+            self.assertEqual((self.dir / "x.csv").read_bytes(), body[:40])
+
+    def test_resume(self):
+        """Retries network errors, and pinned files that aren't the pinned bytes."""
+        good = hashlib.sha256(b"good").hexdigest()
+        (self.dir / "raw").mkdir()
+        for name, body in dict(same=b"good", other=b"bad", drifted=b"bad").items():
+            (self.dir / "raw" / (name + ".csv")).write_bytes(body)
+        statuses = dict(same="ok", other="ok", gone="ok", drifted="ok_changed", dead="http_404",
+                        net="download_error:ReadTimeout", busy="http_503")
+        (self.dir / "fetch_log.csv").write_text(
+            "id,url,status\n" + "".join("%s,u,%s\n" % kv for kv in statuses.items()))
+        fetched = []
+
+        def fetch_one(pkg_id, url, out_dir, want):
+            fetched.append(pkg_id)
+            return pkg_id, url, "ok"
+
+        with mock.patch.object(fetch_datagov, "ds_dir", lambda _: self.dir), \
+                mock.patch.dict(config.SETTINGS, DATAGOV_SAMPLE=("pinned.csv", "test")), \
+                mock.patch.object(fetch_datagov, "data_rel", str), \
+                mock.patch.object(fetch_datagov, "fetch_one", fetch_one), \
+                mock.patch.object(fetch_datagov, "pinned_sample",
+                                  lambda *_: ([(i, "u") for i in statuses], dict.fromkeys(statuses, good))), \
+                contextlib.redirect_stdout(io.StringIO()):
+            fetch_datagov.main()
+        self.assertEqual(sorted(fetched), ["busy", "gone", "net", "other"])
+
+    def test_committed_sample(self):
+        """The pinned sample is whole, and every usable file has a checksum."""
+        path = config.ROOT / config.parse_env(config.ROOT / "config/bench.env")["DATAGOV_SAMPLE"]
+        picked, want = fetch_datagov.pinned_sample(path, 10000)
+        self.assertEqual(len(picked), 8506)
+        self.assertTrue(all(len(h) == 64 for h in want.values()))
+
+
+class Pairs(unittest.TestCase):
+    def test_removes_whole_records(self):
+        lines, ends, _ = make_pairs.split_records('id,note\r\n1,"one\ntwo"\r\n\r\n2,b\r\n3,c\r\n4,d\r\n')
+        self.assertEqual("".join(lines[ends[2]:]), "3,c\r\n4,d\r\n")
+
+
+if __name__ == "__main__":
+    unittest.main()

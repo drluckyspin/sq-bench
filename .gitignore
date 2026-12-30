@@ -1,7 +1,13 @@
-data/
+.env
+.env.bak*
+.env.new
 .venv/
 bin/
+/data/
+/data-*/
+runs/
+results*/*/detections.jsonl
+results-*.part/
 __pycache__/
 *.pyc
-results/*/detections.jsonl
-results-*/*/detections.jsonl
+.ruff_cache/
