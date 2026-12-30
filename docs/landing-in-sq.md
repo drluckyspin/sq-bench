@@ -77,8 +77,7 @@ update.
 
 ## Steps
 
-1. **`sq-bench`: publish the trimmed Wiki data** as a release, with a checksum. Add an MIT license, to
-   match `sq`. There's none here now.
+1. **`sq-bench`: publish the trimmed Wiki data** as a release, with a checksum.
 2. **`sq`, PR 1, docs only:** update the numbers in `drivers/csv/README.md` and link here. This is
    useful even if nothing else happens.
 3. **`sq`, PR 2:** the exported function, `tools/headerbench`, the Wiki baseline and
