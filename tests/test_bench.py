@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -16,6 +17,7 @@ from bench import __main__ as cli
 from bench import compare, config, fetch_datagov, fetch_sq, make_pairs, run_detect, score
 
 sys.path.append(str(config.ROOT / "experiments"))
+import gittables  # noqa: E402
 import trim  # noqa: E402
 
 
@@ -345,6 +347,26 @@ class Experiments(TempDirTest):
                 list(trim.benchmark_files("datagov"))
             pairs.write_text("id,copy,path\na,with_header,a.csv\nb,with_header,a.csv\n")
             self.assertEqual([r[0] for r in trim.benchmark_files("datagov")], ["a", "b"])
+
+    def test_new_gittables_list_has_only_new_files(self):
+        """A list from another seed is for testing on files that no candidate was judged on."""
+        with zipfile.ZipFile(self.dir / "topic.zip", "w") as zf:
+            for name in ("one", "two", "three"):
+                zf.writestr(name + ".csv", "%s,b\n" % name + "1,2\n" * 4)
+        published, again, new = (self.dir / n for n in ("published.csv", "again.csv", "new.csv"))
+        with mock.patch.object(gittables, "archives", lambda: [("topic", 1, "")]), \
+                mock.patch.object(gittables, "download", lambda *_: self.dir / "topic.zip"), \
+                mock.patch.object(gittables, "SAMPLE", published), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with mock.patch.object(gittables, "MAX_FILES", 2):
+                gittables.draw(gittables.SEED, published)
+                gittables.draw(gittables.SEED, again)
+            gittables.draw("another seed", new)
+            with self.assertRaisesRegex(SystemExit, "exists"):
+                gittables.draw("another seed", new)
+        self.assertEqual(published.read_text(), again.read_text())
+        old, fresh = ({r["name"] for r in gittables.read_list(p)} for p in (published, new))
+        self.assertEqual((len(old), len(fresh), old & fresh), (2, 1, set()))
 
 
 if __name__ == "__main__":

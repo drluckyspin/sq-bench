@@ -94,24 +94,26 @@ Written by `make headerlab`. [What they mean](../README.md).
 
 4,253 files, each as it is and without its first three rows. Candidates disagree on 459 of the files as they are, and each of those was read.
 
-| Candidate | Headers missed | Data read as header | Same, first rows removed | Wrong | Fewer errors than `base` (95% interval) |
-|---|---|---|---|---|---|
-| sq | 198 | 113 | 220 | 8.11% | -14% (-18 to -11) |
-| repeat-fill | 189 | 127 | 252 | 8.54% | -20% (-26 to -16) |
-| repeat-words | 192 | 132 | 255 | 8.67% | -22% (-28 to -17) |
-| commas | 196 | 113 | 220 | 8.08% | -14% (-18 to -10) |
-| money | 194 | 113 | 220 | 8.06% | -14% (-18 to -10) |
-| years | 197 | 113 | 220 | 8.10% | -14% (-18 to -11) |
-| index | 117 | 113 | 220 | 7.15% | -1% (-2 to -0) |
-| base | 112 | 113 | 220 | 7.10% | 0% (0 to 0) |
-| rules | 106 | 132 | 255 | 7.66% | -8% (-12 to -5) |
-| shape | 101 | 23 | 99 | 4.49% | 37% (30 to 44) |
-| letters | 138 | 29 | 102 | 5.03% | 29% (23 to 36) |
-| vectors | 124 | 36 | 121 | 5.17% | 27% (21 to 34) |
-| letters+vectors | 121 | 36 | 125 | 5.18% | 27% (21 to 34) |
-| trees | 45 | 7 | 58 | 3.16% | 56% (47 to 66) |
-| minilm-paper | 113 | 62 | 160 | 5.80% | 18% (13 to 24) |
-| minilm | 136 | 30 | 109 | 5.10% | 28% (22 to 35) |
+| Candidate | Headers missed | Data read as header | Same, first rows removed | Fixed | Broken | Wrong | Fewer errors than `base` (95% interval) |
+|---|---|---|---|---|---|---|---|
+| sq | 198 | 113 | 220 | 0 | 0 | 8.11% | -14% (-18 to -11) |
+| repeat-fill | 189 | 127 | 252 | 9 | 14 | 8.54% | -20% (-26 to -16) |
+| repeat-words | 192 | 132 | 255 | 6 | 19 | 8.67% | -22% (-28 to -17) |
+| commas | 196 | 113 | 220 | 2 | 0 | 8.08% | -14% (-18 to -10) |
+| money | 194 | 113 | 220 | 4 | 0 | 8.06% | -14% (-18 to -10) |
+| years | 197 | 113 | 220 | 1 | 0 | 8.10% | -14% (-18 to -11) |
+| index | 117 | 113 | 220 | 81 | 0 | 7.15% | -1% (-2 to -0) |
+| base | 112 | 113 | 220 | 86 | 0 | 7.10% | 0% (0 to 0) |
+| rules | 106 | 132 | 255 | 92 | 19 | 7.66% | -8% (-12 to -5) |
+| shape | 101 | 23 | 99 | 203 | 16 | 4.49% | 37% (30 to 44) |
+| letters | 138 | 29 | 102 | 194 | 50 | 5.03% | 29% (23 to 36) |
+| vectors | 124 | 36 | 121 | 194 | 43 | 5.17% | 27% (21 to 34) |
+| letters+vectors | 121 | 36 | 125 | 192 | 38 | 5.18% | 27% (21 to 34) |
+| trees | 45 | 7 | 58 | 280 | 21 | 3.16% | 56% (47 to 66) |
+| minilm-paper | 113 | 62 | 160 | 173 | 37 | 5.80% | 18% (13 to 24) |
+| minilm | 136 | 30 | 109 | 200 | 55 | 5.10% | 28% (22 to 35) |
+
+"Fixed" and "Broken" compare each candidate with `sq` on the files as they are.
 
 "Wrong" adds an estimate of the mistakes that all candidates share: 11 in the random 295 files that were read, so about 159 in all.
 

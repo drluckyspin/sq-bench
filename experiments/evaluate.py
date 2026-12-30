@@ -195,6 +195,9 @@ def score_gittables():
     others = np.array(["_xls_" not in r["id"] for r in files])
     without = (stripped + native)[others].sum(0) + shared.mean() * others.sum()
     copies = Counter(labels[r["id"]] for r in random300)
+    # On the files as they are, against what sq says today.
+    today = native[:, [names.index("sq")]]
+    fixed, broken = ((today == 1) & (native == 0)).sum(0), ((today == 0) & (native == 1)).sum(0)
     missed = np.array([[r["id"] in differs and labels[r["id"]] == "header" and wrong(r, n) for n in names]
                        for r in files]).sum(0)
     second = read_labels("second_label")
@@ -209,6 +212,7 @@ def score_gittables():
         candidates={n: dict(
             stripped_read_as_header=int(stripped[:, i].sum()),
             headers_missed=int(missed[i]), data_read_as_header=int(native[:, i].sum() - missed[i]),
+            fixed=int(fixed[i]), broken=int(broken[i]),
             errors_estimate=round(total[i], 1), percent_wrong=round(100 * total[i] / (2 * len(files)), 2),
             wrong_in_random=int(sum(wrong(r, n) for r in random300)),
             fewer_errors_than_best_rules=fewer(i, best),
@@ -251,13 +255,15 @@ def tables(out):
               % (format(g["files"], ","), format(g["differ"], ",")),
               "",
               "| Candidate | Headers missed | Data read as header | Same, first rows removed "
-              "| Wrong | Fewer errors than `%s` (95%% interval) |" % g["best_rules"],
-              "|---|---|---|---|---|---|"]
+              "| Fixed | Broken | Wrong | Fewer errors than `%s` (95%% interval) |" % g["best_rules"],
+              "|---|---|---|---|---|---|---|---|"]
     for n, c in g["candidates"].items():
-        lines.append("| %s | %d | %d | %d | %.2f%% | %.0f%% (%.0f to %.0f) |" % (
+        lines.append("| %s | %d | %d | %d | %d | %d | %.2f%% | %.0f%% (%.0f to %.0f) |" % (
             n, c["headers_missed"], c["data_read_as_header"], c["stripped_read_as_header"],
-            c["percent_wrong"], *c["fewer_errors_than_best_rules"]))
+            c["fixed"], c["broken"], c["percent_wrong"], *c["fewer_errors_than_best_rules"]))
     lines += ["",
+              "\"Fixed\" and \"Broken\" compare each candidate with `sq` on the files as they are.",
+              "",
               "\"Wrong\" adds an estimate of the mistakes that all candidates share: %d in the random %d "
               "files that were read, so about %.0f in all."
               % (g["shared_errors_in_random"], sum(g["random"].values()), g["shared_errors_estimate"]), "",

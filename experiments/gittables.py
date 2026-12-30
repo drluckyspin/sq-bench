@@ -2,8 +2,11 @@
 
 Run it with .venv-headerlab/bin/python, which `make headerlab` creates:
 
-    experiments/gittables.py fetch   # download it and check every file against its checksum
-    experiments/gittables.py draw    # pick new files. Only needed to make another sample.
+    experiments/gittables.py fetch [LIST]       # download the files, and check each against its checksum
+    experiments/gittables.py draw SEED LIST     # pick files that aren't in the published list, for a new test
+
+LIST is a CSV file. The published one is samples/gittables-2026-12.csv, and SEED can be any text. With the
+published list's own seed, draw picks that list again.
 
 GitTables 1M has CSV files from GitHub repositories with an open license, sorted by topic. It's CC0:
 https://zenodo.org/records/6515973. The sample is from the topics with archives of up to 60 MB, because
@@ -16,6 +19,7 @@ import re
 import sys
 import time
 import zipfile
+from pathlib import Path
 
 import requests
 from paths import LAB_DATA as DATA
@@ -104,14 +108,23 @@ def name_pattern(name):
     return re.sub(r"\d+", "#", name)
 
 
-def draw():
-    picked, seen, alike = [], set(), {}
+def read_list(path):
+    with open(path, newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def draw(seed, out):
+    if out.exists():
+        sys.exit("ERROR: %s exists. Pick another name." % out)
+    picked, alike = [], {}
+    # A new test needs files that no rule or model has been judged on.
+    seen = set() if seed == SEED else {r["sha256"] for r in read_list(SAMPLE)}
     for topic, size, md5 in sorted(archives()):
         if size > MAX_ZIP:
             continue
         with zipfile.ZipFile(download(topic, md5)) as zf:
             names = sorted((n for n in zf.namelist() if n.endswith(".csv")),
-                           key=lambda n: hashlib.sha256(("%s/%s/%s" % (SEED, topic, n)).encode()).digest())
+                           key=lambda n: hashlib.sha256(("%s/%s/%s" % (seed, topic, n)).encode()).digest())
             taken = 0
             for name in names:
                 raw = zf.read(name)
@@ -132,18 +145,17 @@ def draw():
                 if taken == MAX_PER_TOPIC:
                     break
             print("%s: took %d of %d" % (topic, taken, len(names)), flush=True)
-    picked.sort(key=lambda r: hashlib.sha256((SEED + r["sha256"]).encode()).digest())
+    picked.sort(key=lambda r: hashlib.sha256((seed + r["sha256"]).encode()).digest())
     picked = picked[:MAX_FILES]   # in random order, so that any part of the list is a random sample too
-    with open(SAMPLE, "w", newline="") as fh:
+    with open(out, "w", newline="") as fh:
         w = csv.DictWriter(fh, ["topic", "name", "sha256"], lineterminator="\n")
         w.writeheader()
         w.writerows(picked)
-    print("Wrote %s, %d files" % (SAMPLE, len(picked)))
+    print("Wrote %s, %d files" % (out, len(picked)))
 
 
-def files():
-    with open(SAMPLE, newline="") as fh:
-        rows = list(csv.DictReader(fh))
+def files(sample):
+    rows = read_list(sample)
     topics = sorted({r["topic"] for r in rows})
     missing = [t for t in topics if not archive_path(t).exists()]
     if missing:   # if not, there's no need to ask Zenodo
@@ -159,10 +171,11 @@ def files():
 
 
 def main():
-    if sys.argv[1:] == ["draw"]:
-        draw()
-    elif sys.argv[1:] == ["fetch"]:
-        write(DATA / "gittables.jsonl.gz", files())
+    command, *args = sys.argv[1:] or [""]
+    if command == "draw" and len(args) == 2:
+        draw(args[0], Path(args[1]))
+    elif command == "fetch" and len(args) < 2:
+        write(DATA / "gittables.jsonl.gz", files(Path(args[0]) if args else SAMPLE))
     else:
         sys.exit(__doc__)
 

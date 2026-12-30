@@ -8,7 +8,9 @@ has been changed.
 <img src="../docs/images/header-experiments.png" height="400" alt="Share of wrong answers, for sq v0.60.1, better rules, the shape model and the trees model. GitTables: 8.1%, 7.1%, 4.5%, 3.2%. Data.gov: 0.89%, 0.67%, 0.56%, 0.49%. Wiki: 1.29%, 1.29%, 0.17%, 0.10%.">
 
 GitTables is the fairest test: 4,253 CSV files from GitHub. Files that `sq` can't read, and files that start
-with a title, are left out. All the numbers are in [results/tables.md](results/tables.md).
+with a title, are left out. The scores are in [results/tables.md](results/tables.md), which `make headerlab`
+writes. It doesn't write two kinds of numbers below: how long a model takes, and how many Data.gov copies it fixes
+and breaks. Those were measured once.
 
 ## What to do in sq
 
@@ -57,7 +59,8 @@ copies and breaks 32.
 
 The weak spot is 11 of the 21 broken files. The likely fix is to keep `sq`'s answer when a text name sits over
 numbers. It isn't tested here, because the idea came from the GitTables mistakes, so testing it on the same files
-would prove nothing. It needs a new sample, which `gittables.py draw` can make.
+would prove nothing. It needs new files. `gittables.py draw` picks some that aren't in the published list, and
+`gittables.py fetch` downloads them. The same topics have about 1,300 left.
 
 ## How it's tested
 
