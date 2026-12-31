@@ -43,8 +43,8 @@ make run-quick      # about 500 files per dataset: 4 GB, and minutes once downlo
 make compare NEW=runs/v0.60.1-quick   # do the answers still match the published ones?
 ```
 
-- After changing anything in `bench/` that could affect an answer, run `make run-quick` and `make compare`. It should
-  print `SAME`.
+- After changing anything in `bench/` that could affect an answer, run `make run-quick` and then
+  `make compare BENCH_PROFILE=quick`. It should print `SAME`.
 - Don't start `make run-full` without asking. It takes hours and 30 GB.
 - Don't run `make clean-all` without asking. It deletes the downloads in `data/`, `runs/` and `bin/`, which can take
   hours to replace.
