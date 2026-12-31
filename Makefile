@@ -69,7 +69,7 @@ snapshot: check_venv
 	@echo ""
 	@$(LOGGER) log_indent log_success "Snapshot saved"
 
-.PHONY: selftest ## Check sq, DuckDB and csv.Sniffer on tiny files with known answers
+.PHONY: selftest ## Check the answers of sq on tiny files, and that DuckDB and csv.Sniffer run
 selftest: check_venv
 	@$(LOGGER) log_separator
 	@$(LOGGER) log_info "Testing sq, DuckDB and csv.Sniffer on tiny files"

@@ -36,7 +36,7 @@ make deps       # install Python, the packages in .venv, and sq in bin/
 make check      # report what's missing. It never installs or changes anything.
 make lint       # ruff
 make test       # unit tests: no network, no sq
-make selftest   # sq, DuckDB and csv.Sniffer on tiny files with known answers
+make selftest   # the answers of sq on tiny files, and that DuckDB and csv.Sniffer run
 make ci         # deps, lint, test and selftest. Run this before you say you're done.
 make test-header-training   # the Go tests of experiments/. Needs Go.
 make run-quick      # about 500 files per dataset: 4 GB, and minutes once downloaded
@@ -64,7 +64,7 @@ make compare NEW=runs/v0.60.1-quick   # do the answers still match the published
 | `bench/run_detect.py`    | Runs the tools in parallel, resumes, and refuses to mix versions                        |
 | `bench/score.py`         | Writes `REPORT.md` and `summary.json`                                                   |
 | `bench/compare.py`       | Compares two runs file by file                                                          |
-| `bench/selftest.py`      | Checks `sq`, DuckDB and `csv.Sniffer` on tiny files                                     |
+| `bench/selftest.py`      | Checks the answers of `sq` on tiny files, and that DuckDB and `csv.Sniffer` run         |
 | `experiments/`           | Tries changes to the header rule in `sq`, and small models. Read its `README.md` first. |
 | `Makefile`               | Benchmark targets                                                                       |
 | `Common.make`            | Help, checks, dependencies and development targets                                      |

@@ -25,10 +25,11 @@ FIXTURES = {
     "multiline.csv": ('id,note\n1,"line one\nline two"\n2,plain\n3,x\n4,y\n', True),
 }
 
-failures = []
+failures, checks = [], []
 
 
 def check(cond, msg):
+    checks.append(msg)
     print(("  ok   " if cond else "  FAIL ") + msg)
     if not cond:
         failures.append(msg)
@@ -83,6 +84,7 @@ def main():
                                                                   "\n" + p.stdout + p.stderr))
         check((res / "REPORT.md").exists(), "REPORT.md produced")
 
+    print("\nRan %d checks" % len(checks))
     if failures:
         print("\nSELFTEST FAILED (%d). Fix before running the real benchmark." % len(failures))
         sys.exit(1)
