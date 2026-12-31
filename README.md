@@ -69,6 +69,21 @@ the same command again to resume. To follow one from another terminal, use `tail
 
 `make help` lists every target.
 
+### Git LFS
+
+The repo keeps 13 GitTables archives (2.1 GB) in [Git LFS](https://git-lfs.com). The benchmark doesn't use them. They're
+for [the test of a model for `sq`](experiments/sq-model.md), and for new tests like it.
+
+If you have Git LFS, `git clone` downloads them too, and they take about 4 GB of disk, because Git keeps its own copy.
+To leave them out, clone with:
+
+```bash
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/drluckyspin/sq-bench
+```
+
+To get them later, run `git lfs install` and then `git lfs pull`. Without them, you have a small pointer file in place
+of each archive, and the experiments download an archive from Zenodo when they need it.
+
 ## How it works
 
 Every file is tested twice: as it is, and with its first 3 records removed. The first copy has a header and the second
@@ -223,7 +238,7 @@ answers. You also can't lower `WIKI_LIMIT` or `DATAGOV_N`, which would drop file
 
 | Directory                                                      | What was tested                                                                                                       |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| [`results-v0.60.1/`](results-v0.60.1/NOTES.md)                 | `sq` v0.60.1, the latest                                                                                              |
+| [`results-v0.60.1/`](results-v0.60.1/NOTES.md)                 | `sq` v0.60.1, the pinned release. v0.61.0 has the same header rule.                                                   |
 | [`results-v0.60.0/`](results-v0.60.0/NOTES.md)                 | `sq` v0.60.0, with the same answers                                                                                   |
 | [`results-master-fd6fa77e/`](results-master-fd6fa77e/NOTES.md) | `sq` master from just before v0.60.0, with an analysis of the remaining mistakes                                      |
 | [`results/`](results/NOTES.md)                                 | `sq` v0.59.0, DuckDB 2.0.1 and Python 3.12.3. Later runs tested only `sq`, and reuse these DuckDB and Python answers. |

@@ -133,12 +133,16 @@ make headerlab        # train and test everything. Takes about 10 minutes on 4 c
 make headerlab-test   # only the Go tests
 ```
 
+`make headerlab` downloads the GitTables files it needs from Zenodo. It doesn't use the archives that are in Git LFS.
+
 A second run on the same files gave exactly the same models and results. On another kind of machine, the last
 digits could differ.
 
 Data.gov files change and disappear, so on newly downloaded ones the models can come out a little different. They
-can then disagree on GitTables files that nobody has read. `make headerlab` stops there and says how many. To
-finish, add a label for each to [samples/gittables-labels.csv](samples/gittables-labels.csv):
+can then disagree on GitTables files that nobody has read. `make headerlab` stops there with a warning, which says
+how many and what to do. It has already saved the new models by then. To keep the published ones, run
+`git restore experiments/models experiments/results/crossval.json`. To finish instead, add a label for each file to
+[samples/gittables-labels.csv](samples/gittables-labels.csv):
 
 ```bash
 .venv-headerlab/bin/python experiments/evaluate.py unread   # list the files
