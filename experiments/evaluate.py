@@ -1,6 +1,6 @@
 """Run every candidate on every dataset, and write the results.
 
-Run it with .venv-headerlab/bin/python, which `make headerlab` creates:
+Run it with .venv-headerlab/bin/python, which `make run-header-training` creates:
 
     experiments/evaluate.py run      # run the candidates. Needs `train.py` first.
     experiments/evaluate.py check    # does headerlab say the same as the real sq on every copy?
@@ -257,7 +257,7 @@ def report():
 
 
 def tables(out):
-    lines = ["# Results", "", "Written by `make headerlab`. [What they mean](../README.md).", ""]
+    lines = ["# Results", "", "Written by `make run-header-training`. [What they mean](../README.md).", ""]
     sets = [("Data.gov", out["datagov"]["all"]), ("Data.gov, text columns only", out["datagov"]["text"]),
             ("Wiki", out["wiki"]), ("Wiki without `label` and `description`", out["wiki_hidden"])]
     for title, s in sets:

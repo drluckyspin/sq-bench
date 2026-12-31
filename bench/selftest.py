@@ -86,7 +86,6 @@ def main():
     if failures:
         print("\nSELFTEST FAILED (%d). Fix before running the real benchmark." % len(failures))
         sys.exit(1)
-    print("\nSelftest passed.")
 
 
 if __name__ == "__main__":

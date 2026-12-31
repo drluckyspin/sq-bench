@@ -72,7 +72,7 @@ def benchmark_files(dataset):
         sys.exit("ERROR: no %s. Run `make fetch`." % pairs)
     with open(pairs, newline="") as fh:
         rows = [r for r in csv.DictReader(fh) if r["copy"] == "with_header"]
-    # `make quick` leaves only a few files here, and training on those would replace the real models. Some
+    # `make run-quick` leaves only a few files here, and training on those would replace the real models. Some
     # Data.gov files are always missing, because they disappear.
     want = published_files(dataset)
     have = len(want & {r["id"] for r in rows})

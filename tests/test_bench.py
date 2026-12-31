@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -332,6 +333,52 @@ class Pairs(unittest.TestCase):
         self.assertEqual("".join(lines[ends[2]:]), "3,c\r\n4,d\r\n")
 
 
+class Colorize(unittest.TestCase):
+    def colorize(self, lines):
+        """The colored lines, and the text in them."""
+        out = subprocess.run(["bash", str(config.ROOT / "scripts/colorize.bash")], input="\n".join(lines),
+                             capture_output=True, text=True, check=True).stdout.splitlines()
+        return out, [re.sub("\033\\[[0-9;]*m", "", line).strip().lstrip("✔🅇 ") for line in out]
+
+    def test_shows_a_line_per_go_test(self):
+        out, plain = self.colorize(["=== RUN   TestA", "--- PASS: TestA (0.00s)",
+                                    "    --- PASS: TestA/two_words (0.00s)", "--- FAIL: TestB (0.00s)",
+                                    "PASS", "ok  \texample.com/pkg\t0.1s"])
+        self.assertEqual(plain, ["TestA", "two words", "--- FAIL: TestB (0.00s)", "",
+                                 "Ran 1 tests and 1 cases in 0.1s"])
+        self.assertIn("\033[91m", out[2])
+
+    def test_colors_lines_without_changing_their_text(self):
+        """make pipes output through scripts/colorize.bash, which must not lose or rewrite any of it."""
+        lines = [r"  ok   keeps C:\new\table as it is", r"ERROR: 100% \c broken", "", "a -> b", "SAME"]
+        out, plain = self.colorize(lines)
+        self.assertEqual(plain, [r"keeps C:\new\table as it is", r"ERROR: 100% \c broken", "", "a -> b",
+                                 "SAME"])
+        self.assertIn("\033[92m", out[0])
+        self.assertIn("\033[91m", out[1])
+
+
+class MakeTargets(unittest.TestCase):
+    # These run other targets, or have a layout of their own.
+    NO_TITLE = {"help", "check", "check-env", "ci", "run-header-training"}
+    # These show something instead of doing it, or end with a line from the script that they run.
+    NO_RESULT = {"help", "check-env", "config", "compare", "run-header-training"}
+
+    def test_targets_have_the_same_layout(self):
+        """First a separator, a title and a blank line. Last, a line that says how it went."""
+        files = ("Makefile", "Common.make", "experiments/headerlab.make")
+        text = "\n".join((config.ROOT / f).read_text() for f in files)
+        targets = re.findall(r"^\.PHONY: ([\w-]+) ## .*\n(?:[^\t\n].*\n)+((?:\t.*\n)*)", text, re.M)
+        self.assertEqual(len(targets), len(re.findall(r"^\.PHONY: .* ## ", text, re.M)))
+        for name, recipe in targets:
+            with self.subTest(target=name):
+                if name not in self.NO_TITLE:
+                    self.assertRegex(recipe, r'\A\t@\$\(LOGGER\) log_separator\n'
+                                             r'\t@\$\(LOGGER\) log_info ".+"\n\t@echo ""\n')
+                if name not in self.NO_RESULT:
+                    self.assertRegex(recipe, r'\t@\$\(LOGGER\) log_indent log_success ".+"\n\Z')
+
+
 class Experiments(TempDirTest):
     def test_files_without_labels_say_how_to_go_on(self):
         labels = config.ROOT / "experiments/samples/gittables-labels.csv"
@@ -343,7 +390,7 @@ class Experiments(TempDirTest):
         self.assertIn("report LIST", new)
 
     def test_refuses_to_train_on_quick_data(self):
-        """`make quick` leaves pairs.csv with a few files, and training on them would replace the models."""
+        """`make run-quick` leaves pairs.csv with few files, and training on them replaces the models."""
         (self.dir / "datagov").mkdir()
         (self.dir / "a.csv").write_text("x,y\n1,2\n")
         pairs = self.dir / "datagov/pairs.csv"

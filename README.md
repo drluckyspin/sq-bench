@@ -55,14 +55,14 @@ You need macOS or Linux, `make` and [uv](https://docs.astral.sh/uv/) (`brew inst
 git clone https://github.com/drluckyspin/sq-bench && cd sq-bench
 make deps      # install Python and the packages in .venv, and sq in bin/
 make check     # is everything installed? This changes nothing.
-make quick     # about 500 files per dataset
+make run-quick     # about 500 files per dataset
 make compare NEW=runs/v0.60.1-quick   # did you get the published answers?
 ```
 
-`make quick` needs about 4 GB of disk. Once the files are downloaded, it takes about 2 minutes on an Apple silicon Mac.
-`make compare` ends with `SAME` if every answer matches ours.
+`make run-quick` needs about 4 GB of disk. Once the files are downloaded, it takes about 2 minutes on an Apple silicon
+Mac. `make compare` ends with `SAME` if every answer matches ours.
 
-To test every file, use `make run`. It takes a few hours and about 30 GB of disk.
+To test every file, use `make run-full`. It takes a few hours and about 30 GB of disk.
 
 The report is `runs/<sq version>/REPORT.md`, or `runs/<sq version>-quick/REPORT.md` for a quick run. If a run stops, run
 the same command again to resume. To follow one from another terminal, use `tail -f runs/*/run.log`.
@@ -149,7 +149,7 @@ rates.
 To see what a change to `sq` does to header detection, point `SQ_BIN` at your build:
 
 ```bash
-make quick SQ_BIN=../sq/dist/sq
+make run-quick SQ_BIN=../sq/dist/sq
 make compare SQ_BIN=../sq/dist/sq BENCH_PROFILE=quick
 ```
 
@@ -166,7 +166,7 @@ two builds in one report.
 To test another release, use its version number:
 
 ```bash
-make quick SQ_VERSION=0.59.0
+make run-quick SQ_VERSION=0.59.0
 ```
 
 ## Settings
@@ -186,21 +186,21 @@ change:
 Set one on the command line for a single run:
 
 ```bash
-make run DATASETS=wiki JOBS=4
+make run-full DATASETS=wiki JOBS=4
 ```
 
 To keep a setting, put it in `.env`. `make check-env` creates `.env` from [`.env.example`](.env.example), or adds the
 settings that yours is missing and keeps the old file as `.env.bak.<time>`.
 
-The command line wins over `config/quick.env` (used by `make quick`), then `.env`, then `config/bench.env`. A misspelled
-name in an env file is an error. `make config` shows each value and where it came from.
+The command line wins over `config/quick.env` (used by `make run-quick`), then `.env`, then `config/bench.env`. A
+misspelled name in an env file is an error. `make config` shows each value and where it came from.
 
 `make score`, `make snapshot` and `make compare` use the full run. For a quick one, add `BENCH_PROFILE=quick`.
 
 Only one run at a time can use a data or results directory. To run two at once, give the second its own:
 
 ```bash
-make quick BENCH_DATA=data-2 BENCH_RESULTS=runs/second
+make run-quick BENCH_DATA=data-2 BENCH_RESULTS=runs/second
 ```
 
 ## What's repeatable
@@ -213,7 +213,7 @@ make quick BENCH_DATA=data-2 BENCH_RESULTS=runs/second
 | Wiki (WikiDBs-10k, 42,472 tables) | One file on [Zenodo](https://zenodo.org/records/8227452), checked by SHA-256. This is the same data as the paper's.                                                                       |
 | Data.gov                          | [`samples/datagov-2026-12.csv`](samples/datagov-2026-12.csv) lists our random sample of 10,000 files, 8,506 of them usable, with a SHA-256 for each. The paper didn't publish its sample. |
 
-Data.gov files change and disappear. Within a day of being pinned, 44 of the 515 in `make quick` had changed and 15
+Data.gov files change and disappear. Within a day of being pinned, 44 of the 515 in `make run-quick` had changed and 15
 couldn't be downloaded. The run reports how many no longer match, and `make compare` leaves out the ones that changed.
 `DATAGOV_SAMPLE=fresh` draws a new sample instead.
 
@@ -248,22 +248,23 @@ what was tested and what changed.
 
 ## Working on it
 
-`make ci` runs the linter, the unit tests, and a self-test of the real tools on tiny files. GitHub runs the same checks
-on Linux and macOS for every pull request.
+`make ci` runs the linter, the unit tests, and a self-test of `sq`, DuckDB and `csv.Sniffer` on tiny files. GitHub runs
+the same checks on Linux and macOS for every pull request.
 
 | Path                     | What's there                                                                                                                                      |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bench/`                 | The benchmark, in Python. `python -m bench` is what the Makefile calls.                                                                           |
-| `config/`                | The pinned settings, and the smaller limits that `make quick` uses                                                                                |
+| `config/`                | The pinned settings, and the smaller limits that `make run-quick` uses                                                                            |
 | `experiments/`           | Ways to improve the header rule in `sq`, in Go and Python                                                                                         |
 | `samples/`               | The pinned list of Data.gov files                                                                                                                 |
-| `scripts/`               | Shell helpers for logging and for checking `.env`                                                                                                 |
+| `scripts/`               | Shell helpers for logging, coloring output and checking `.env`                                                                                    |
 | `tests/`                 | Unit tests, which need no network and no `sq`                                                                                                     |
 | `results*/`              | Published runs                                                                                                                                    |
 | `data/`, `runs/`, `bin/` | Downloads, your own runs and `sq` binaries. Git ignores them, except the GitTables archives in `data/headerlab/gittables/`, which are in Git LFS. |
 
 To change a dependency, edit `pyproject.toml` and run `make lock`. The code in `experiments/` has its own tests, which
-need Go: `make headerlab-test`. If you use a coding agent, [`AGENTS.md`](AGENTS.md) has the rules it should follow.
+need Go: `make test-header-training`. If you use a coding agent, [`AGENTS.md`](AGENTS.md) has the rules it should
+follow.
 
 [`docs/landing-in-sq.md`](docs/landing-in-sq.md) proposes moving a faster version of this check into the `sq` repo, so
 that CI can catch a change that makes detection worse.

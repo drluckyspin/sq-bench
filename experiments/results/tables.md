@@ -1,6 +1,6 @@
 # Results
 
-Written by `make headerlab`. [What they mean](../README.md).
+Written by `make run-header-training`. [What they mean](../README.md).
 
 ## Data.gov
 

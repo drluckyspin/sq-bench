@@ -31,10 +31,12 @@ RUN := uv run --no-sync
 BENCH := $(RUN) python -m bench
 
 # Every target prints a separator, a title and a blank line. What it does then is indented as log_indent
-# does it: use log_indent for a log line, and `@$(call indented,command)` for a command's output.
+# does it: use log_indent for a log line, and `@$(call indented,command)` for a command's output, which
+# scripts/colorize.bash colors. It ends with a log_success line that says how it went, after a blank line if
+# there was any output. A unit test checks the first and last lines of every target.
 # `indented` keeps the command's exit status, and ignores Ctrl-C, so that the command can still say that it
 # was interrupted. The command can't contain a comma.
-indented = set -o pipefail; $(1) 2>&1 | { trap '' INT; awk '{ print "   " $$0; fflush() }'; }
+indented = set -o pipefail; $(1) 2>&1 | { trap '' INT; $(SHELL) scripts/colorize.bash; }
 # For uv and ruff, which drop their colors when they write to a pipe
 indented_color = if [ -t 1 ] && [ -z "$$NO_COLOR" ]; then export FORCE_COLOR=1; fi; $(call indented,$(1))
 
@@ -52,12 +54,12 @@ help:
 	@$(LOGGER) log_info "Available make targets:"
 	@echo ""
 	@$(LOGGER) grep -hE '^.PHONY: .*?## .*$$' $(MAKEFILE_LIST) | sort | \
-		awk -v dim="$$(printf "$$DIM")" -v reset="$$(printf "$$RESET")" \
-		'BEGIN {FS = ".PHONY: | ## "}; {printf "   %-14s %s- %s%s\n", $$2, dim, $$3, reset}'
+		awk -v blue="$$(printf "$$BLUE")" -v dim="$$(printf "$$DIM")" -v reset="$$(printf "$$RESET")" \
+		'BEGIN {FS = ".PHONY: | ## "}; {printf "   %s%-20s%s %s- %s%s\n", blue, $$2, reset, dim, $$3, reset}'
 	@echo ""
 	@$(LOGGER) log_info "Quick start"
 	@echo ""
-	@echo "   make deps && make check && make quick"
+	@$(LOGGER) log_indent log "make deps && make check && make run-quick"
 
 # -----------------------------------------------------------------------------------------------------------
 # Check environment and tools
@@ -111,7 +113,7 @@ check_sq:
 	@if SQ_LINE=$$($(BENCH) sq --no-download 2>&1); then \
 		$(LOGGER) log_indent log_info_dim "$$SQ_LINE is installed."; \
 	else \
-		printf '%s\n' "$$SQ_LINE" | sed 's/^/   /'; \
+		printf '%s\n' "$$SQ_LINE" | $(SHELL) scripts/colorize.bash; \
 		$(LOGGER) log_indent log_error "sq is not ready. The reason is above."; \
 		exit 1; \
 	fi
@@ -157,14 +159,17 @@ lint: check_venv
 	@$(LOGGER) log_separator
 	@$(LOGGER) log_info "Linting"
 	@echo ""
-	@$(call indented_color,$(RUN) ruff check)
+	@$(call indented_color,$(RUN) ruff check --quiet)
+	@$(LOGGER) log_indent log_success "No problems found"
 
 .PHONY: test ## Run the unit tests. No network or sq needed.
 test: check_venv
 	@$(LOGGER) log_separator
 	@$(LOGGER) log_info "Running the unit tests"
 	@echo ""
-	@$(call indented,$(RUN) python -m unittest discover -s tests)
+	@$(call indented,$(RUN) python -m tests)
+	@echo ""
+	@$(LOGGER) log_indent log_success "All unit tests passed"
 
 .PHONY: lock ## Update uv.lock after editing pyproject.toml
 lock: check_header check_uv
@@ -172,6 +177,8 @@ lock: check_header check_uv
 	@$(LOGGER) log_info "Updating uv.lock"
 	@echo ""
 	@$(call indented_color,uv lock)
+	@echo ""
+	@$(LOGGER) log_indent log_success "uv.lock is up to date"
 
 .PHONY: clean ## Remove .venv and caches. Keeps downloads and results.
 clean:
@@ -179,6 +186,7 @@ clean:
 	@$(LOGGER) log_info "Removing .venv and caches"
 	@echo ""
 	@rm -rf .venv .venv-headerlab .ruff_cache bench/__pycache__ experiments/__pycache__ tests/__pycache__
+	@$(LOGGER) log_indent log_success "Removed"
 
 .PHONY: clean-all ## Also remove bin/, runs/ and the downloads in data/. Keeps the files that git tracks.
 clean-all: clean
@@ -187,3 +195,4 @@ clean-all: clean
 	@echo ""
 	@rm -rf bin runs
 	@if [ -d data ]; then git rev-parse --git-dir >/dev/null && git ls-files -z --others data | xargs -0 rm -f && find data -type d -empty -delete; fi
+	@$(LOGGER) log_indent log_success "Removed"

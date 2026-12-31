@@ -1,6 +1,6 @@
-"""Run a command while nothing else uses the benchmark's data folder. `make headerlab` uses this.
+"""Run a command while nothing else uses the benchmark's data folder. `make run-header-training` uses this.
 
-It takes the same lock as `make fetch` and `make quick`, because those replace files that the experiments
+It takes the same lock as `make fetch` and `make run-quick`, because those replace files that the experiments
 read, and two runs of the experiments would overwrite each other's.
 """
 import subprocess

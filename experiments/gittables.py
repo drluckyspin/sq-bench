@@ -1,6 +1,6 @@
 """GitTables, for testing on files that no rule or model was made with.
 
-Run it with .venv-headerlab/bin/python, which `make headerlab` creates:
+Run it with .venv-headerlab/bin/python, which `make run-header-training` creates:
 
     experiments/gittables.py fetch [LIST]             # download the files, and check their checksums
     experiments/gittables.py draw SEED LIST [OLD...]  # pick files for a new test
@@ -35,7 +35,7 @@ RECORD = "https://zenodo.org/api/records/6515973"
 FILE = "https://zenodo.org/records/6515973/files/%s?download=1"
 SUFFIX = "_csv_licensed.zip"
 
-# evaluate.py's exit status when files need a label. `make headerlab` then ends with a warning, not an error.
+# evaluate.py's exit status when files need a label, so that make can end with a warning, not an error.
 NEEDS_LABELS = 3
 SEED = "sq-bench-gittables-2026-12"
 MAX_ZIP = 60_100_000

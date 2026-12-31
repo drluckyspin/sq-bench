@@ -7,7 +7,7 @@ hand-picked, and none were dropped because a tool failed on them.
 
 - Ran on a 4-core Linux cloud VM (amd64), **not on Todd's machine**. There was no local sq dev
   build to find there, so only release v0.59.0 was tested. For a dev build:
-  `make run SQ_BIN=/path/to/sq`.
+  `make run-full SQ_BIN=/path/to/sq`.
 - `python3-venv` had to be installed from apt first.
 
 ## Fixes to the harness
