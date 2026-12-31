@@ -147,8 +147,9 @@ def needs_labels(count, labels, published):
     if published:
         lines += ["This usually means that Data.gov files have changed since the models were committed. The",
                   "models then come out a little different, and disagree on files that nobody has read.",
-                  "results.json and tables.md haven't changed, but the retrained models were saved.", "",
-                  "To keep the published results, discard the retrained models:",
+                  "results.json and tables.md haven't changed.", "",
+                  "If you just ran `make run-header-training`, it saved the models that it retrained.",
+                  "To discard them and keep the published results:",
                   # Not sq.json, which only train_sq.py writes
                   "  git restore experiments/results/crossval.json experiments/models "
                   "':!experiments/models/sq.json'",

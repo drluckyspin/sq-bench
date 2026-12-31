@@ -30,7 +30,7 @@ run-full: check_venv
 	@$(LOGGER) log_separator
 	@$(LOGGER) log_info "Running the full benchmark"
 	@echo ""
-	@$(call indented,$(BENCH) run)
+	@$(call indented,BENCH_PROFILE= $(BENCH) run)
 	@echo ""
 	@$(LOGGER) log_indent log_success "Full benchmark finished"
 
