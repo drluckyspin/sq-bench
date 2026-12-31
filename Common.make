@@ -111,7 +111,7 @@ check_packages: check_venv
 .PHONY: check_sq
 check_sq:
 	@if SQ_LINE=$$($(BENCH) sq --no-download 2>&1); then \
-		$(LOGGER) log_indent log_info_dim "$$SQ_LINE is installed."; \
+		$(LOGGER) log_indent log_info_dim "$$(printf '%s\n' "$$SQ_LINE" | tail -n1) is installed."; \
 	else \
 		printf '%s\n' "$$SQ_LINE" | $(SHELL) scripts/colorize.bash; \
 		$(LOGGER) log_indent log_error "sq is not ready. The reason is above."; \

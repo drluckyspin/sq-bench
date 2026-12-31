@@ -140,9 +140,14 @@ digits could differ.
 
 Data.gov files change and disappear, so on newly downloaded ones the models can come out a little different. They
 can then disagree on GitTables files that nobody has read. `make run-header-training` stops there with a warning, which says
-how many and what to do. It has already saved the new models by then. To keep the published ones, run
-`git restore experiments/models experiments/results/crossval.json`. To finish instead, add a label for each file to
-[samples/gittables-labels.csv](samples/gittables-labels.csv):
+how many and what to do. It has already saved the new models by then. To keep the published ones, run this, which
+leaves `sq.json` alone:
+
+```bash
+git restore experiments/results/crossval.json experiments/models ':!experiments/models/sq.json'
+```
+
+To finish instead, add a label for each file to [samples/gittables-labels.csv](samples/gittables-labels.csv):
 
 ```bash
 .venv-headerlab/bin/python experiments/evaluate.py unread   # list the files

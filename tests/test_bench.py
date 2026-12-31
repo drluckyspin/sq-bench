@@ -383,7 +383,10 @@ class Experiments(TempDirTest):
     def test_files_without_labels_say_how_to_go_on(self):
         labels = config.ROOT / "experiments/samples/gittables-labels.csv"
         published = gittables.needs_labels(24, labels, True)
-        self.assertIn("git restore experiments/models", published)
+        self.assertIn("git restore", published)
+        self.assertIn("':!experiments/models/sq.json'", published)   # train.py doesn't write that one
+        with mock.patch.dict("os.environ", BENCH_DATA="my data"):
+            self.assertIn("BENCH_DATA='my data' .venv-headerlab", gittables.needs_labels(24, labels, True))
         self.assertIn("experiments/samples/gittables-labels.csv", published)
         new = gittables.needs_labels(2, labels.with_name("new-labels.csv"), False)
         self.assertNotIn("git restore", new)

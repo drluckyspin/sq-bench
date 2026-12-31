@@ -20,6 +20,7 @@ import hashlib
 import io
 import os
 import re
+import shlex
 import sys
 import time
 import zipfile
@@ -138,7 +139,9 @@ def needs_labels(count, labels, published):
 
     published is False for a list from `draw`, whose files all have to be labeled the first time.
     """
-    lab = ".venv-headerlab/bin/python experiments/evaluate.py"
+    data = os.environ.get("BENCH_DATA")   # as in `make run-header-training BENCH_DATA=data-2`
+    lab = ("BENCH_DATA=%s " % shlex.quote(data) if data else "") + \
+        ".venv-headerlab/bin/python experiments/evaluate.py"
     arg = "" if published else " LIST"
     lines = ["Files that need a label before the results can be written: %d." % count, ""]
     if published:
@@ -146,7 +149,10 @@ def needs_labels(count, labels, published):
                   "models then come out a little different, and disagree on files that nobody has read.",
                   "results.json and tables.md haven't changed, but the retrained models were saved.", "",
                   "To keep the published results, discard the retrained models:",
-                  "  git restore experiments/models experiments/results/crossval.json", "",
+                  # Not sq.json, which only train_sq.py writes
+                  "  git restore experiments/results/crossval.json experiments/models "
+                  "':!experiments/models/sq.json'",
+                  "",
                   "Or finish this run:"]
     else:
         lines += ["To finish:"]
