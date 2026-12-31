@@ -333,6 +333,15 @@ class Pairs(unittest.TestCase):
 
 
 class Experiments(TempDirTest):
+    def test_files_without_labels_say_how_to_go_on(self):
+        labels = config.ROOT / "experiments/samples/gittables-labels.csv"
+        published = gittables.needs_labels(24, labels, True)
+        self.assertIn("git restore experiments/models", published)
+        self.assertIn("experiments/samples/gittables-labels.csv", published)
+        new = gittables.needs_labels(2, labels.with_name("new-labels.csv"), False)
+        self.assertNotIn("git restore", new)
+        self.assertIn("report LIST", new)
+
     def test_refuses_to_train_on_quick_data(self):
         """`make quick` leaves pairs.csv with a few files, and training on them would replace the models."""
         (self.dir / "datagov").mkdir()

@@ -81,6 +81,8 @@ make compare NEW=runs/v0.60.1-quick   # do the answers still match the published
 
 ### Makefiles
 
+- A target prints a separator, a title and a blank line, then indents what it does: `log_indent` for a log line, and
+  `$(call indented,command)` for a command's output.
 - A target for users has a hyphenated name and a `.PHONY: name ## Description` line, which `make help` prints. A helper
   has an underscore and no description.
 - `make check` and the `check_*` helpers only report, and say which command to run. Installing belongs in `make deps`.
@@ -114,6 +116,6 @@ each header. `checkenv.bash` needs `backup.bash` beside it.
 ## Git
 
 - Work on a branch and open a pull request against `main`.
-- Commit only when asked. Stage files by name, and never commit `.env`, `data/`, `runs/` or `bin/`. The one exception
-  is the 13 GitTables archives in `data/headerlab/gittables/`, which are stored with Git LFS.
+- Commit only when asked. Stage files by name, and never commit `.env`, `data/`, `runs/` or `bin/`. The one exception is
+  the 13 GitTables archives in `data/headerlab/gittables/`, which are stored with Git LFS.
 - CI runs `make deps`, `make check`, `make ci` and `make headerlab-test` on Linux and macOS.

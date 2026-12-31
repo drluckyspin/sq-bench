@@ -158,10 +158,10 @@ def config_table(settings, defaults, color):
         differs = value != defaults[name]
         changed = changed or differs
         style = yellow if differs else white if value else dim
-        lines.append(" %s%-15s%s %s%-34s%s %s%s%s" % (blue, name, reset, style, value or "(blank)", reset,
-                                                     yellow if differs else dim, source, reset))
+        lines.append("   %s%-15s%s %s%-34s%s %s%s%s" % (blue, name, reset, style, value or "(blank)", reset,
+                                                       yellow if differs else dim, source, reset))
     if changed and color:
-        lines += ["", " %sYellow: not the default in config/bench.env%s" % (dim, reset)]
+        lines += ["", "   %sYellow: not the default in config/bench.env%s" % (dim, reset)]
     return "\n".join(lines)
 
 

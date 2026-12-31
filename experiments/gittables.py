@@ -18,6 +18,7 @@ leaves out the files in the OLD lists.
 import csv
 import hashlib
 import io
+import os
 import re
 import sys
 import time
@@ -34,6 +35,8 @@ RECORD = "https://zenodo.org/api/records/6515973"
 FILE = "https://zenodo.org/records/6515973/files/%s?download=1"
 SUFFIX = "_csv_licensed.zip"
 
+# evaluate.py's exit status when files need a label. `make headerlab` then ends with a warning, not an error.
+NEEDS_LABELS = 3
 SEED = "sq-bench-gittables-2026-12"
 MAX_ZIP = 60_100_000
 LARGER_ZIP = 250_000_000
@@ -128,6 +131,29 @@ def read_list(path):
 def dataset(sample):
     """The name of a list's files in the data folder. Each list has its own, so they can't get mixed up."""
     return "gittables" if sample.resolve() == SAMPLE.resolve() else "gittables-" + sample.stem
+
+
+def needs_labels(count, labels, published):
+    """What to say when files that the candidates disagree on have no label.
+
+    published is False for a list from `draw`, whose files all have to be labeled the first time.
+    """
+    lab = ".venv-headerlab/bin/python experiments/evaluate.py"
+    arg = "" if published else " LIST"
+    lines = ["Files that need a label before the results can be written: %d." % count, ""]
+    if published:
+        lines += ["This usually means that Data.gov files have changed since the models were committed. The",
+                  "models then come out a little different, and disagree on files that nobody has read.",
+                  "results.json and tables.md haven't changed, but the retrained models were saved.", "",
+                  "To keep the published results, discard the retrained models:",
+                  "  git restore experiments/models experiments/results/crossval.json", "",
+                  "Or finish this run:"]
+    else:
+        lines += ["To finish:"]
+    return "\n".join(lines + [
+        "  1. List the files:  %s unread%s" % (lab, arg),
+        "  2. Label each one header, data or unclear in %s" % os.path.relpath(labels, ROOT),
+        "  3. Write the results:  %s report%s" % (lab, arg)])
 
 
 def draw(seed, out, *old, smallest=0, largest=MAX_ZIP, most=None):

@@ -165,9 +165,8 @@ def score_gittables():
     files = usable_files()
     missing = [i for i in to_read(files) if i not in labels]
     if missing:
-        sys.exit("ERROR: %d files haven't been read. List them with:\n"
-                 "       .venv-headerlab/bin/python experiments/evaluate.py unread%s"
-                 % (len(missing), "" if GITTABLES in DATASETS else " LIST"))
+        print(gittables.needs_labels(len(missing), LABELS, GITTABLES in DATASETS), file=sys.stderr)
+        sys.exit(gittables.NEEDS_LABELS)
     names = RULES + MODELS
     cut = {r["id"]: r for r in answers(GITTABLES) if r["copy"] == "data"}
     unclear = {i for i in to_read(files) if labels[i] == "unclear"}
