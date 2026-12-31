@@ -81,5 +81,5 @@ def main(base, new):
     if not compared:
         print("Nothing to compare: the two runs have no files and tools in common.")
         return 1
-    print("SAME" if not changed else "DIFFERENT: %d of %d answers" % (changed, compared))
+    print("\nSAME" if not changed else "\nDIFFERENT: %d of %d answers" % (changed, compared))
     return 1 if changed else 0

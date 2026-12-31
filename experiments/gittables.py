@@ -1,6 +1,6 @@
 """GitTables, for testing on files that no rule or model was made with.
 
-Run it with .venv-headerlab/bin/python, which `make headerlab` creates:
+Run it with .venv-headerlab/bin/python, which `make run-header-training` creates:
 
     experiments/gittables.py fetch [LIST]             # download the files, and check their checksums
     experiments/gittables.py draw SEED LIST [OLD...]  # pick files for a new test
@@ -18,7 +18,9 @@ leaves out the files in the OLD lists.
 import csv
 import hashlib
 import io
+import os
 import re
+import shlex
 import sys
 import time
 import zipfile
@@ -34,6 +36,8 @@ RECORD = "https://zenodo.org/api/records/6515973"
 FILE = "https://zenodo.org/records/6515973/files/%s?download=1"
 SUFFIX = "_csv_licensed.zip"
 
+# evaluate.py's exit status when files need a label, so that make can end with a warning, not an error.
+NEEDS_LABELS = 3
 SEED = "sq-bench-gittables-2026-12"
 MAX_ZIP = 60_100_000
 LARGER_ZIP = 250_000_000
@@ -128,6 +132,35 @@ def read_list(path):
 def dataset(sample):
     """The name of a list's files in the data folder. Each list has its own, so they can't get mixed up."""
     return "gittables" if sample.resolve() == SAMPLE.resolve() else "gittables-" + sample.stem
+
+
+def needs_labels(count, labels, published):
+    """What to say when files that the candidates disagree on have no label.
+
+    published is False for a list from `draw`, which starts without labels.
+    """
+    data = os.environ.get("BENCH_DATA")   # as in `make run-header-training BENCH_DATA=data-2`
+    lab = ("BENCH_DATA=%s " % shlex.quote(data) if data else "") + \
+        ".venv-headerlab/bin/python experiments/evaluate.py"
+    arg = "" if published else " LIST"
+    lines = ["Files that need a label before the results can be written: %d." % count, ""]
+    if published:
+        lines += ["This usually means that Data.gov files have changed since the models were committed. The",
+                  "models then come out a little different, and disagree on files that nobody has read.",
+                  "results.json and tables.md haven't changed.", "",
+                  "If you just ran `make run-header-training`, it saved the models that it retrained.",
+                  "To discard them and keep the published results:",
+                  # Not sq.json, which only train_sq.py writes
+                  "  git restore experiments/results/crossval.json experiments/models "
+                  "':!experiments/models/sq.json'",
+                  "",
+                  "Or finish this run:"]
+    else:
+        lines += ["To finish:"]
+    return "\n".join(lines + [
+        "  1. List the files:  %s unread%s" % (lab, arg),
+        "  2. Label each one header, data or unclear in %s" % os.path.relpath(labels, ROOT),
+        "  3. Write the results:  %s report%s" % (lab, arg)])
 
 
 def draw(seed, out, *old, smallest=0, largest=MAX_ZIP, most=None):

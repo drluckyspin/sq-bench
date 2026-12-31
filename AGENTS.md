@@ -36,16 +36,16 @@ make deps       # install Python, the packages in .venv, and sq in bin/
 make check      # report what's missing. It never installs or changes anything.
 make lint       # ruff
 make test       # unit tests: no network, no sq
-make selftest   # the real tools on tiny files with known answers
+make selftest   # the answers of sq on tiny files, and that DuckDB and csv.Sniffer run
 make ci         # deps, lint, test and selftest. Run this before you say you're done.
-make headerlab-test   # the Go tests of experiments/. Needs Go.
-make quick      # about 500 files per dataset: 4 GB, and minutes once downloaded
+make test-header-training   # the Go tests of experiments/. Needs Go.
+make run-quick      # about 500 files per dataset: 4 GB, and minutes once downloaded
 make compare NEW=runs/v0.60.1-quick   # do the answers still match the published ones?
 ```
 
-- After changing anything in `bench/` that could affect an answer, run `make quick` and `make compare`. It should print
-  `SAME`.
-- Don't start `make run` without asking. It takes hours and 30 GB.
+- After changing anything in `bench/` that could affect an answer, run `make run-quick` and then
+  `make compare BENCH_PROFILE=quick`. It should print `SAME`.
+- Don't start `make run-full` without asking. It takes hours and 30 GB.
 - Don't run `make clean-all` without asking. It deletes the downloads in `data/`, `runs/` and `bin/`, which can take
   hours to replace.
 - Use `make` or `uv run --no-sync`, not the system Python. The Python version affects `csv.Sniffer`.
@@ -64,7 +64,7 @@ make compare NEW=runs/v0.60.1-quick   # do the answers still match the published
 | `bench/run_detect.py`    | Runs the tools in parallel, resumes, and refuses to mix versions                        |
 | `bench/score.py`         | Writes `REPORT.md` and `summary.json`                                                   |
 | `bench/compare.py`       | Compares two runs file by file                                                          |
-| `bench/selftest.py`      | Checks the real tools on tiny files                                                     |
+| `bench/selftest.py`      | Checks the answers of `sq` on tiny files, and that DuckDB and `csv.Sniffer` run         |
 | `experiments/`           | Tries changes to the header rule in `sq`, and small models. Read its `README.md` first. |
 | `Makefile`               | Benchmark targets                                                                       |
 | `Common.make`            | Help, checks, dependencies and development targets                                      |
@@ -81,6 +81,12 @@ make compare NEW=runs/v0.60.1-quick   # do the answers still match the published
 
 ### Makefiles
 
+- A target prints a separator, a title and a blank line, then indents what it does: `log_indent` for a log line, and
+  `$(call indented,command)` for a command's output, which `scripts/colorize.bash` colors.
+- A target ends with a `log_success` line that says how it went. Put a blank line before it if there was output.
+- A target that runs tests prints a line per test, and then how many ran.
+- `test_targets_have_the_same_layout` checks the first and last lines. When you improve the output of one target, do the
+  same for the others.
 - A target for users has a hyphenated name and a `.PHONY: name ## Description` line, which `make help` prints. A helper
   has an underscore and no description.
 - `make check` and the `check_*` helpers only report, and say which command to run. Installing belongs in `make deps`.
@@ -90,12 +96,12 @@ make compare NEW=runs/v0.60.1-quick   # do the answers still match the published
 
 The files in `scripts/` are shared with other projects and copied in, so fix a bug where they're maintained, not only
 here. Ask the maintainer how. When you copy in a new version, keep the SQ BENCH banner in `log.bash` and the version in
-each header. `checkenv.bash` needs `backup.bash` beside it.
+each header. `checkenv.bash` needs `backup.bash` beside it. `colorize.bash` is this repo's own, so fix it here.
 
 ### Python
 
 - In `bench/`, use only the standard library, `duckdb` and `requests`. Packages for `experiments/` go in the
-  `experiments` group, which `make headerlab` installs in `.venv-headerlab`. Pin a new dependency exactly in
+  `experiments` group, which `make run-header-training` installs in `.venv-headerlab`. Pin a new dependency exactly in
   `pyproject.toml`, then run `make lock`.
 - Lines are at most 110 characters. `ruff` checks this.
 - Exit with `sys.exit("ERROR: ...")` and say what to do next.
@@ -114,6 +120,6 @@ each header. `checkenv.bash` needs `backup.bash` beside it.
 ## Git
 
 - Work on a branch and open a pull request against `main`.
-- Commit only when asked. Stage files by name, and never commit `.env`, `data/`, `runs/` or `bin/`. The one exception
-  is the 13 GitTables archives in `data/headerlab/gittables/`, which are stored with Git LFS.
-- CI runs `make deps`, `make check`, `make ci` and `make headerlab-test` on Linux and macOS.
+- Commit only when asked. Stage files by name, and never commit `.env`, `data/`, `runs/` or `bin/`. The one exception is
+  the 13 GitTables archives in `data/headerlab/gittables/`, which are stored with Git LFS.
+- CI runs `make deps`, `make check`, `make ci` and `make test-header-training` on Linux and macOS.

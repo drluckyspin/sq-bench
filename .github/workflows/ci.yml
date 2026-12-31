@@ -29,4 +29,4 @@ jobs:
         with:
           go-version-file: experiments/headerlab/go.mod
           cache-dependency-path: experiments/headerlab/go.sum
-      - run: make headerlab-test
+      - run: make test-header-training

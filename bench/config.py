@@ -2,8 +2,8 @@
 
 Settings come from these places, highest priority first:
 
-1. the environment, which includes `make run NAME=value`
-2. config/quick.env, only when BENCH_PROFILE=quick (`make quick`)
+1. the environment, which includes `make run-full NAME=value`
+2. config/quick.env, only when BENCH_PROFILE=quick (`make run-quick`)
 3. .env, your own overrides, not committed
 4. config/bench.env, the pinned defaults, which also defines which names are allowed
 """

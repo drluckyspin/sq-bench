@@ -8,7 +8,7 @@ has been changed.
 <img src="../docs/images/header-experiments.png" height="400" alt="Share of wrong answers, for sq v0.60.1, better rules, the shape model and the trees model. GitTables: 8.1%, 7.1%, 4.5%, 3.2%. Data.gov: 0.89%, 0.67%, 0.56%, 0.49%. Wiki: 1.29%, 1.29%, 0.17%, 0.10%.">
 
 GitTables is the fairest test: 4,253 CSV files from GitHub. Files that `sq` can't read, and files that start
-with a title, are left out. The scores are in [results/tables.md](results/tables.md), which `make headerlab`
+with a title, are left out. The scores are in [results/tables.md](results/tables.md), which `make run-header-training`
 writes. It doesn't write two kinds of numbers below: how long a model takes, and how many Data.gov copies it fixes
 and breaks. Those were measured once.
 
@@ -129,16 +129,25 @@ You need Go, and the benchmark's data:
 
 ```bash
 make fetch            # the Wiki and Data.gov files
-make headerlab        # train and test everything. Takes about 10 minutes on 4 cores.
-make headerlab-test   # only the Go tests
+make run-header-training        # train and test everything. Takes about 10 minutes on 4 cores.
+make test-header-training   # only the Go tests
 ```
+
+`make run-header-training` downloads the GitTables files it needs from Zenodo. It doesn't use the archives that are in Git LFS.
 
 A second run on the same files gave exactly the same models and results. On another kind of machine, the last
 digits could differ.
 
 Data.gov files change and disappear, so on newly downloaded ones the models can come out a little different. They
-can then disagree on GitTables files that nobody has read. `make headerlab` stops there and says how many. To
-finish, add a label for each to [samples/gittables-labels.csv](samples/gittables-labels.csv):
+can then disagree on GitTables files that nobody has read. `make run-header-training` stops there with a warning, which says
+how many and what to do. It has already saved the new models by then. To keep the published ones, run this, which
+leaves `sq.json` alone:
+
+```bash
+git restore experiments/results/crossval.json experiments/models ':!experiments/models/sq.json'
+```
+
+To finish instead, add a label for each file to [samples/gittables-labels.csv](samples/gittables-labels.csv):
 
 ```bash
 .venv-headerlab/bin/python experiments/evaluate.py unread   # list the files

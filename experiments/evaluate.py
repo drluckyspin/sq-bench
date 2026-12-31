@@ -1,6 +1,6 @@
 """Run every candidate on every dataset, and write the results.
 
-Run it with .venv-headerlab/bin/python, which `make headerlab` creates:
+Run it with .venv-headerlab/bin/python, which `make run-header-training` creates:
 
     experiments/evaluate.py run      # run the candidates. Needs `train.py` first.
     experiments/evaluate.py check    # does headerlab say the same as the real sq on every copy?
@@ -165,9 +165,8 @@ def score_gittables():
     files = usable_files()
     missing = [i for i in to_read(files) if i not in labels]
     if missing:
-        sys.exit("ERROR: %d files haven't been read. List them with:\n"
-                 "       .venv-headerlab/bin/python experiments/evaluate.py unread%s"
-                 % (len(missing), "" if GITTABLES in DATASETS else " LIST"))
+        print(gittables.needs_labels(len(missing), LABELS, GITTABLES in DATASETS), file=sys.stderr)
+        sys.exit(gittables.NEEDS_LABELS)
     names = RULES + MODELS
     cut = {r["id"]: r for r in answers(GITTABLES) if r["copy"] == "data"}
     unclear = {i for i in to_read(files) if labels[i] == "unclear"}
@@ -258,7 +257,7 @@ def report():
 
 
 def tables(out):
-    lines = ["# Results", "", "Written by `make headerlab`. [What they mean](../README.md).", ""]
+    lines = ["# Results", "", "Written by `make run-header-training`. [What they mean](../README.md).", ""]
     sets = [("Data.gov", out["datagov"]["all"]), ("Data.gov, text columns only", out["datagov"]["text"]),
             ("Wiki", out["wiki"]), ("Wiki without `label` and `description`", out["wiki_hidden"])]
     for title, s in sets:

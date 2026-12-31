@@ -104,7 +104,7 @@ def run(dataset, sq_bin, jobs, methods):
     out_dir = RESULTS / dataset
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / "detections.jsonl"
-    # Keep what this run tested. The next fetch, such as `make quick`, replaces it in the data directory.
+    # Keep what this run tested. The next fetch, such as `make run-quick`, replaces it in the data directory.
     for name in ("pairs.csv", "fetch_log.csv"):   # fetch_log.csv is only for Data.gov; compare.py reads it
         if (ds_dir(dataset) / name).exists():
             shutil.copyfile(ds_dir(dataset) / name, out_dir / name)
@@ -146,7 +146,7 @@ def run(dataset, sq_bin, jobs, methods):
 
 def main():
     if not setting("SQ_BIN"):
-        sys.exit("ERROR: SQ_BIN isn't set. Use `make run`, which finds sq first.")
+        sys.exit("ERROR: SQ_BIN isn't set. Use `make run-full`, which finds sq first.")
     sq_bin = repo_path(setting("SQ_BIN"))
     RESULTS.mkdir(parents=True, exist_ok=True)
     now = versions(sq_bin)

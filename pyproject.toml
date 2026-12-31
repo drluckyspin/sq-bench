@@ -11,7 +11,7 @@ dependencies = [
 
 [dependency-groups]
 dev = ["ruff==0.17.8"]
-# For experiments/ only. `make headerlab` installs these in .venv-headerlab.
+# For experiments/ only. `make run-header-training` installs these in .venv-headerlab.
 experiments = [
     "numpy==2.6.0",
     "onnxruntime==1.32.0",

@@ -105,7 +105,9 @@ lab experiments/test_sq.py run experiments/samples/sq-model.csv
 lab experiments/test_sq.py report experiments/samples/sq-model.csv  # writes sq-model-results.json
 ```
 
-To train it again, run `make headerlab` first, and then:
+`fetch` uses the archives that are in Git LFS. If you don't have them, it downloads them from Zenodo.
+
+To train it again, run `make run-header-training` first, and then:
 
 ```bash
 lab experiments/train_sq.py
