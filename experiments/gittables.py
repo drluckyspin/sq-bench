@@ -137,7 +137,7 @@ def dataset(sample):
 def needs_labels(count, labels, published):
     """What to say when files that the candidates disagree on have no label.
 
-    published is False for a list from `draw`, whose files all have to be labeled the first time.
+    published is False for a list from `draw`, which starts without labels.
     """
     data = os.environ.get("BENCH_DATA")   # as in `make run-header-training BENCH_DATA=data-2`
     lab = ("BENCH_DATA=%s " % shlex.quote(data) if data else "") + \
