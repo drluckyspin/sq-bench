@@ -52,7 +52,7 @@ break, and an error on some blank column names. Both are fixed in v0.60.0
 You need macOS or Linux, `make` and [uv](https://docs.astral.sh/uv/) (`brew install uv`).
 
 ```bash
-git clone https://github.com/drluckyspin/sq-bench && cd sq-bench
+git clone https://github.com/neilotoole/sq-bench && cd sq-bench
 make deps      # install Python and the packages in .venv, and sq in bin/
 make check     # is everything installed? This changes nothing.
 make run-quick     # about 500 files per dataset
@@ -78,7 +78,7 @@ If you have Git LFS, `git clone` downloads them too, and they take about 4 GB of
 To leave them out, clone with:
 
 ```bash
-GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/drluckyspin/sq-bench
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/neilotoole/sq-bench
 ```
 
 To get them later, run `git lfs install` and then `git lfs pull`. Without them, you have a small pointer file in place
