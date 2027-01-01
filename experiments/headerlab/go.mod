@@ -1,4 +1,4 @@
-module github.com/drluckyspin/sq-bench/experiments/headerlab
+module github.com/neilotoole/sq-bench/experiments/headerlab
 
 go 1.27.5
 
